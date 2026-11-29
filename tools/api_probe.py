@@ -42,8 +42,13 @@ CLASSES = [
 
 def jars(version: str) -> list[str]:
     if version.startswith("1."):
+        # Mojang-named jars Loom made for officialMojangMappings(): the "merged" layout (what game/
+        # produces); the split client/common layout comes from projects with split source sets.
         tag = f"{version}-loom.mappings.{version.replace('.', '_')}.layered*"
-        found = glob.glob(str(MAVEN / "minecraft-clientonly" / tag / "*.jar")) + glob.glob(str(MAVEN / "minecraft-common" / tag / "*.jar"))
+        merged = sorted(glob.glob(str(MAVEN / "minecraft-merged" / tag / "*.jar")))
+        merged = [j for j in merged if not j.endswith("-sources.jar")]
+        found = merged[-1:] if merged else (glob.glob(str(MAVEN / "minecraft-clientonly" / tag / "*.jar"))
+                                            + glob.glob(str(MAVEN / "minecraft-common" / tag / "*.jar")))
     else:
         found = glob.glob(str(MAVEN / "minecraft-merged-deobf" / version / "*.jar"))
         if not found:
