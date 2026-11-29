@@ -175,3 +175,12 @@ python -I tools/bench_startup.py --mc 1.21.4 --java <java> --runs 5 --compare=-D
   launch that did not end normally adds the fingerprint to `class-cache.disabled`.
 - Benchmarks must be interleaved A/B (`--compare`); sequential runs drift by up to ~1 s.
 - smoke.py/client.py `--keep` reuse the game dir (needed to exercise the cache).
+
+## Releases
+- `git tag -a v<fabric version> && git push origin v<version>` runs `.github/workflows/release.yml`
+  (Windows: game variants, check_mixins, loader + installer with tests, SHA256SUMS, notes
+  from `.github/release-notes.md`). The tag must equal FabricLoaderImpl.VERSION.
+- Upstream .gitignore files in loader/ and installer/ are whitelists: new top-level files
+  there must be added to them (HEADER_FIBER was silently missing once). Verify releases with
+  a fresh clone build before tagging.
+- v0.20.1 published 2026-11-29.
