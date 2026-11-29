@@ -43,6 +43,7 @@ python -I tools/gen_icons.py                 # regenerate icons after changing b
 python -I tests/server-smoke/run_all.py      # headless servers: 1.21.4, 26.3 (+Fabric API, Lithium), 26.4-pre-2
 python -I tests/server-smoke/smoke.py --mc <ver> --java <java> --mods fabric-api,lithium
 python -I tests/client-smoke/client.py --mc 1.21.4 --java <java>   # real client, screenshots in tests/client-smoke/work
+python -I tests/client-smoke/client.py --mc 1.21.4 --java <java> --world tests/server-smoke/work/1.21.4/world --jvm-arg=-Dfiber.uiTest.modListDelay=600000 --seconds 100   # in a world: pause menu shots
 python -I tools/api_probe.py [class ...]     # diff Minecraft API members across versions (Loom jars)
 python -I tools/bench_startup.py --mc 1.21.4 --java <java> --runs 5 --compare=-Dfiber.classCache=false   # A/B startup benchmark
 ```

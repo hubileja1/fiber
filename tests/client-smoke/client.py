@@ -138,6 +138,8 @@ def main() -> int:
     ap.add_argument("--mods", default="")
     ap.add_argument("--seconds", type=int, default=150, help="hard time limit")
     ap.add_argument("--jvm-arg", action="append", default=[], help="extra JVM argument (repeatable)")
+    ap.add_argument("--game-arg", action="append", default=[], help="extra game argument (repeatable)")
+    ap.add_argument("--world", help="copy this world folder into saves/ and start in it (quick play)")
     ap.add_argument("--keep", action="store_true", help="reuse the game directory (second launch: loader caches in use)")
     args = ap.parse_args()
     if platform.system() != "Windows":
@@ -166,6 +168,10 @@ def main() -> int:
         old.unlink()
     (work / "options.txt").write_text("onboardAccessibility:false\nnarrator:0\nsoundCategory_master:0\ntutorialStep:none\n"
                                       "joinedFirstServer:true\nskipMultiplayerWarning:true\n")
+    if args.world:
+        shutil.copytree(args.world, work / "saves" / "fibertest", dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("session.lock"))
+        args.game_arg += ["--quickPlaySingleplayer", "fibertest"]
     for slug in filter(None, args.mods.split(",")):
         try:
             url, name, sha1 = smoke.modrinth_file(slug, args.mc)
@@ -181,7 +187,7 @@ def main() -> int:
            "--username", "FiberTest", "--version", args.mc, "--gameDir", str(work),
            "--assetsDir", str(CACHE / "assets"), "--assetIndex", asset_index,
            "--uuid", "00000000000000000000000000000001", "--accessToken", "0", "--userType", "legacy",
-           "--width", "1280", "--height", "720"]
+           "--width", "1280", "--height", "720", *args.game_arg]
     print(f"[client] starting Minecraft {args.mc} with {loader_jar.name}")
     proc = subprocess.Popen(cmd, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     lines: list[str] = []
