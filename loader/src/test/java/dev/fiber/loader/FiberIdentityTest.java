@@ -96,6 +96,7 @@ public class FiberIdentityTest {
 		Assertions.assertEquals(Fiber.VERSION, fiber.getVersion().getFriendlyString());
 		Assertions.assertEquals("Fiber", fiber.getMetadata().getName());
 		Assertions.assertEquals("builtin", fiber.getMetadata().getType());
+		Assertions.assertEquals(Fiber.ISSUES, fiber.getMetadata().getContact().get("issues").orElse(null));
 	}
 
 	@Test

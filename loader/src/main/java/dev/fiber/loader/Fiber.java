@@ -18,12 +18,15 @@ package dev.fiber.loader;
 
 import java.nio.file.Path;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import net.fabricmc.loader.api.metadata.ModEnvironment;
 import net.fabricmc.loader.api.metadata.ModMetadata;
 import net.fabricmc.loader.impl.FabricLoaderImpl;
 import net.fabricmc.loader.impl.game.GameProvider.BuiltinMod;
 import net.fabricmc.loader.impl.metadata.BuiltinModMetadata;
+import net.fabricmc.loader.impl.metadata.ContactInformationImpl;
 import net.fabricmc.loader.impl.util.UrlUtil;
 
 /**
@@ -44,6 +47,9 @@ public final class Fiber {
 	/** The upstream Fabric Loader version this build is API compatible with (same as {@link #VERSION}). */
 	public static final String FABRIC_COMPAT_VERSION = FabricLoaderImpl.VERSION;
 
+	public static final String HOMEPAGE = "https://github.com/hubileja1/fiber";
+	public static final String ISSUES = HOMEPAGE + "/issues";
+
 	private Fiber() { }
 
 	/** Human readable identification, e.g. for logs and crash reports. */
@@ -62,8 +68,17 @@ public final class Fiber {
 				.addAuthor("The Fiber contributors", Collections.<String, String>emptyMap())
 				.addLicense("Apache-2.0")
 				.addIcon(128, "assets/fiber/icon.png")
+				.setContact(new ContactInformationImpl(contact()))
 				.build();
 
 		return new BuiltinMod(Collections.singletonList(codeSource), metadata);
+	}
+
+	private static Map<String, String> contact() {
+		Map<String, String> map = new HashMap<>();
+		map.put("homepage", HOMEPAGE);
+		map.put("issues", ISSUES);
+		map.put("sources", HOMEPAGE);
+		return map;
 	}
 }

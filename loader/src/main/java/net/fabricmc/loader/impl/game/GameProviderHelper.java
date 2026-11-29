@@ -262,7 +262,7 @@ public final class GameProviderHelper {
 			Path tmpFile = deobfJarDir.resolve(deobfJarFilename + ".tmp");
 
 			if (Files.exists(tmpFile)) { // previous unfinished remap attempt
-				Log.warn(LogCategory.GAME_REMAP, "Incomplete remapped file found! This means that the remapping process failed on the previous launch. If this persists, please report it to the Fiber issue tracker.");
+				Log.warn(LogCategory.GAME_REMAP, "Incomplete remapped file found! This means that the remapping process failed on the previous launch. If this persists, please report it at https://github.com/hubileja1/fiber/issues");
 
 				try {
 					Files.deleteIfExists(outputFile);

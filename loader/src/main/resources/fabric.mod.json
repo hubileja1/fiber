@@ -5,6 +5,11 @@
   "version": "${version}",
   "environment": "*",
   "description": "Fiber's loader core. Provides the 'fabricloader' mod id and API so that existing mods run unchanged.",
+  "contact": {
+    "homepage": "https://github.com/hubileja1/fiber",
+    "issues": "https://github.com/hubileja1/fiber/issues",
+    "sources": "https://github.com/hubileja1/fiber"
+  },
   "license": "Apache-2.0",
   "icon": "assets/fabricloader/icon.png",
   "authors": [

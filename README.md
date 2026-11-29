@@ -10,6 +10,9 @@ Fiber is a fork of Fabric Loader and Fabric Installer (Apache-2.0); see
 Fiber's version number is the Fabric Loader version it is built from: Fiber
 0.20.1 contains Fabric Loader 0.20.1.
 
+Downloads: [Releases](https://github.com/hubileja1/fiber/releases) ·
+Bug reports: [Issues](https://github.com/hubileja1/fiber/issues)
+
 ## Install
 Run `fiber-installer-<version>.exe`, pick a Minecraft version and your launcher,
 and click **Install**. No separate Java is needed if the Minecraft Launcher or
