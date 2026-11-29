@@ -16,6 +16,7 @@
 !/gradlew
 !/gradlew.bat
 !/HEADER
+!/HEADER_FIBER
 !/LICENSE
 !/README.md
 !/settings.gradle

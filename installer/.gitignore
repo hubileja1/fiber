@@ -8,6 +8,7 @@
 
 # Files
 !/.gitignore
+!/HEADER_FIBER
 !/build.gradle
 !/gradle.properties
 !/gradlew
