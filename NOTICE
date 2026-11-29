@@ -1,0 +1,19 @@
+Fiber
+Copyright 2026 The Fiber contributors
+
+This product is a fork of software developed by FabricMC
+(https://fabricmc.net):
+
+  * Fabric Loader 0.20.1 (https://github.com/FabricMC/fabric-loader)
+    Copyright 2016 FabricMC. Licensed under the Apache License, Version 2.0.
+    Imported into loader/ at upstream tag 0.20.1 (commit cb9523b).
+
+  * Fabric Installer (https://github.com/FabricMC/fabric-installer)
+    Copyright 2016 FabricMC. Licensed under the Apache License, Version 2.0.
+    Imported into installer/ at upstream commit 6e7d1ac.
+
+The original LICENSE files are kept in loader/LICENSE and installer/LICENSE.
+Files modified by Fiber keep their original copyright headers; Fiber's own
+code lives in the dev.fiber package.
+
+Fiber is not affiliated with or endorsed by FabricMC.
