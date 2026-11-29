@@ -426,6 +426,25 @@ final class KnotClassDelegate<T extends ClassLoader & ClassLoaderAccess> impleme
 	}
 
 	private byte[] getPostMixinClassByteArray(String name, boolean allowFromParent) {
+		// Fiber: time the whole transformation path (outermost call only) for the startup profile
+		long fiberStart = dev.fiber.loader.diagnostics.TransformTimer.enter();
+
+		try {
+			return getPostMixinClassByteArray0(name, allowFromParent);
+		} finally {
+			dev.fiber.loader.diagnostics.TransformTimer.exit(fiberStart);
+		}
+	}
+
+	private byte[] getPostMixinClassByteArray0(String name, boolean allowFromParent) {
+		// Fiber: reuse the result of a previous launch when nothing that affects it changed
+		dev.fiber.loader.cache.ClassCache cache = transformInitialized && canTransformClass(name) ? dev.fiber.loader.cache.TransformCache.get() : null;
+
+		if (cache != null) {
+			byte[] cached = cache.get(name);
+			if (cached != null) return cached;
+		}
+
 		byte[] transformedClassArray = getPreMixinClassByteArray(name, allowFromParent);
 
 		if (!transformInitialized || !canTransformClass(name)) {
@@ -433,7 +452,14 @@ final class KnotClassDelegate<T extends ClassLoader & ClassLoaderAccess> impleme
 		}
 
 		try {
-			return getMixinTransformer().transformClassBytes(name, name, transformedClassArray);
+			byte[] result = getMixinTransformer().transformClassBytes(name, name, transformedClassArray);
+
+			// Only classes Mixin changed or generated are worth storing.
+			if (cache != null && result != null && result != transformedClassArray) {
+				cache.put(name, result, ref -> classLoader.getResource(ref + ".class") != null || parentClassLoader.getResource(ref + ".class") != null);
+			}
+
+			return result;
 		} catch (Throwable t) {
 			String msg = String.format("Mixin transformation of %s failed", name);
 			if (LOG_TRANSFORM_ERRORS) Log.warn(LogCategory.KNOT, msg, t);

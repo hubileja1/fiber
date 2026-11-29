@@ -44,6 +44,7 @@ python -I tests/server-smoke/run_all.py      # headless servers: 1.21.4, 26.3 (+
 python -I tests/server-smoke/smoke.py --mc <ver> --java <java> --mods fabric-api,lithium
 python -I tests/client-smoke/client.py --mc 1.21.4 --java <java>   # real client, screenshots in tests/client-smoke/work
 python -I tools/api_probe.py [class ...]     # diff Minecraft API members across versions (Loom jars)
+python -I tools/bench_startup.py --mc 1.21.4 --java <java> --runs 5 --compare=-Dfiber.classCache=false   # A/B startup benchmark
 ```
 - Each subproject (`loader/`, `installer/`) keeps its own upstream Gradle
   wrapper; there is no root build.
@@ -159,3 +160,18 @@ python -I tools/api_probe.py [class ...]     # diff Minecraft API members across
 - Client test: `--mods`, `--jvm-arg`; with -Dfiber.uiTest=1 the game opens the mod list
   5 s after the title screen and quits 6 s later. Known: Sodium 0.9.4-beta.2 on 26.3
   hangs at startup in this test setup also without fiber-ui (not a Fiber issue).
+
+## Optimisations (stage 5)
+- `StartupProfiler` phase "Class transformation" (`TransformTimer`, outermost
+  `KnotClassDelegate.getPostMixinClassByteArray` only) shows where startup goes.
+- `dev.fiber.loader.cache`: `ClassCache` (gzip file, `.fiber/class-cache.bin`),
+  `Fingerprint` (Fiber/Java/env, game + mod jars by path/size/mtime, config contents with
+  .properties comments ignored, fabric./fiber./mixin. props; null = folder mods = no cache),
+  `TransformCache` (init in Knot after initializeTransformers; save after startup and at
+  exit; background preload). Hook in `KnotClassDelegate.getPostMixinClassByteArray0`:
+  cache hit returns early; stores only results Mixin changed, and never classes that refer
+  to classes missing as class files (MixinExtras LocalRefImpl etc., `ClassReferences`).
+- Safety net: `class-cache.launch` marker while a cached launch runs; a crash report or a
+  launch that did not end normally adds the fingerprint to `class-cache.disabled`.
+- Benchmarks must be interleaved A/B (`--compare`); sequential runs drift by up to ~1 s.
+- smoke.py/client.py `--keep` reuse the game dir (needed to exercise the cache).

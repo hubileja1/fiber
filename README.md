@@ -52,4 +52,35 @@ cd installer && ./gradlew build     # -> installer/build/libs/fiber-installer-<v
 ```
 
 ## Startup performance
-Measurements will be added together with the loader optimisations.
+Fiber only speeds up the loader itself. It does not change the game and does not repeat
+what Sodium, Lithium, FerriteCore or ModernFix do (they run on Fiber unchanged).
+
+**Transformed class cache.** Every launch, Mixin rewrites the game classes that mods change.
+Fiber stores the result in `.fiber/class-cache.bin` and reuses it on the next launch, as long as
+nothing that could change it has changed: Fiber and Java versions, the game jars, every mod
+jar, the settings in `config/` (comment lines of `.properties` files are ignored, because
+Java writes the save date there) and `fabric.*`/`fiber.*`/`mixin.*` system properties.
+Classes that refer to classes generated at runtime (e.g. MixinExtras' `@Local` helpers) are
+never cached. If a launch that used the cache crashes or does not finish, the cache is
+switched off for that set of mods and the crash report says so. Disable it with
+`-Dfiber.classCache=false`. The cache file is read in the background while Mixin starts.
+
+**Parallel jar scanning** comes from Fabric Loader: mod jars and the jars nested in them are
+scanned in parallel (ForkJoin). Fiber keeps it; with 53 mods discovery and resolution take
+about 100 ms, too little for further parallel work to be measurable.
+
+Measured with `tools/bench_startup.py`: a headless server, the same world, runs of the two
+variants interleaved (A, B, A, B ...) so both see the same system state, median of 4-5 runs
+after 2 warm-ups each; the client is the time to the title screen (`tests/client-smoke`).
+Windows 11, Intel Arc B580, 2026-11-29.
+
+| Setup | Without cache | With cache | Difference |
+|---|---:|---:|---:|
+| Server 1.21.4, 53 mods (Fabric API, Lithium, FerriteCore, Krypton, C2ME, Chunky, spark, Servux) | 7961 ms | 7559 ms | **-402 ms (-5.0 %)** |
+| Server 26.3, same mods | 8119 ms | 7751 ms | **-368 ms (-4.5 %)** |
+| Client 1.21.4, Fabric API + Sodium + Iris + Lithium, to title screen | 9478 ms | 8724 ms | **-754 ms (-8.0 %)** |
+
+Where the time goes (server 1.21.4, medians): class transformation 1918 -> 1618 ms, of which
+applying Mixins 293 -> 128 ms; discovery + resolution 99 ms and Mixin setup 121 ms are
+unchanged. Results vary by a few hundred ms between sessions (an earlier session measured
+-656 ms on the same server setup), so only interleaved comparisons are reported.

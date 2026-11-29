@@ -80,6 +80,7 @@ public final class CrashReportAnnotator {
 				try {
 					if (Files.getLastModifiedTime(file).toMillis() + 2000 < sinceMillis) continue;
 					annotate(file, index);
+					dev.fiber.loader.cache.TransformCache.crashed();
 				} catch (Throwable t) {
 					System.err.println("Fiber: could not analyse " + file + ": " + t);
 				}
@@ -125,6 +126,11 @@ public final class CrashReportAnnotator {
 		if (report.startsWith("//", pos)) {
 			int next = report.indexOf('\n', pos);
 			pos = next < 0 ? report.length() : next + 1;
+		}
+
+		if (dev.fiber.loader.cache.TransformCache.usedThisLaunch()) {
+			section += "Fiber's class cache was in use. It has been switched off for this set of mods; if the crash\n"
+					+ "does not happen again, it was probably caused by the cache: please report it to Fiber.\n";
 		}
 
 		return report.substring(0, pos) + nl + section.replace("\n", nl) + report.substring(pos);

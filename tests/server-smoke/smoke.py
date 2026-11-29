@@ -105,6 +105,7 @@ def main() -> int:
     ap.add_argument("--loader", default=None)
     ap.add_argument("--timeout", type=int, default=600)
     ap.add_argument("--quiet", action="store_true", help="do not echo the server log")
+    ap.add_argument("--keep", action="store_true", help="reuse the game directory (second launch: loader caches in use)")
     ap.add_argument("--crash-test", action="store_true",
                     help="add a mod whose Mixin crashes the server; check Fiber's analysis names it in the crash report")
     args = ap.parse_args()
@@ -120,18 +121,23 @@ def main() -> int:
     cp = loader_classpath(loader_jar, meta, args.mc)
 
     work = WORK / args.mc
-    shutil.rmtree(work, ignore_errors=True)
-    (work / "mods").mkdir(parents=True)
+    if not args.keep:
+        shutil.rmtree(work, ignore_errors=True)
+    (work / "mods").mkdir(parents=True, exist_ok=True)
+    for old in (work / "crash-reports").glob("*.txt") if args.keep and (work / "crash-reports").is_dir() else []:
+        old.unlink()
     expected = {"fiber", "fabricloader", "minecraft", "java"}
     for slug in filter(None, args.mods.split(",")):
         url, name, sha1 = modrinth_file(slug, args.mc)
-        shutil.copy(download(url, CACHE / "mods" / args.mc / name, sha1), work / "mods" / name)
+        if not (work / "mods" / name).exists():
+            shutil.copy(download(url, CACHE / "mods" / args.mc / name, sha1), work / "mods" / name)
         print(f"[smoke] mod {slug}: {name}")
     if args.crash_test:
         crashmod = load_crashmod()
         javac = Path(args.java).with_name("javac.exe" if args.java.lower().endswith(".exe") else "javac")
         mixin_jar = next(p for p in cp if "sponge-mixin" in p.name)
-        crashmod.build(args.mc, javac, mixin_jar, work / "mods" / "fibercrashtest.jar")
+        if not (args.keep and (work / "mods" / "fibercrashtest.jar").exists()):  # a rebuilt jar would (rightly) reset loader caches
+            crashmod.build(args.mc, javac, mixin_jar, work / "mods" / "fibercrashtest.jar")
         print("[smoke] added crash test mod")
     if "fabric-api" in args.mods:
         expected.add("fabric-api")

@@ -70,6 +70,7 @@ public final class StartupProfiler {
 	public static void stageFinished(String stage) {
 		if (("client".equals(stage) || "server".equals(stage)) && !summaryLogged) {
 			summaryLogged = true;
+			dev.fiber.loader.cache.TransformCache.startupFinished();
 			Log.info(LogCategory.GENERAL, "%s", summary());
 		}
 	}

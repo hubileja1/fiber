@@ -138,6 +138,7 @@ def main() -> int:
     ap.add_argument("--mods", default="")
     ap.add_argument("--seconds", type=int, default=150, help="hard time limit")
     ap.add_argument("--jvm-arg", action="append", default=[], help="extra JVM argument (repeatable)")
+    ap.add_argument("--keep", action="store_true", help="reuse the game directory (second launch: loader caches in use)")
     args = ap.parse_args()
     if platform.system() != "Windows":
         raise SystemExit("client test: Windows only")
@@ -154,7 +155,7 @@ def main() -> int:
     asset_index = assets(meta)
 
     work = WORK / args.mc
-    for _ in range(10):  # files can stay locked for a moment after the previous run
+    for _ in range(0 if args.keep else 10):  # files can stay locked for a moment after the previous run
         shutil.rmtree(work, ignore_errors=True)
         if not work.exists():
             break
@@ -171,7 +172,8 @@ def main() -> int:
         except LookupError as e:
             print(f"[client] skipping {slug}: {e}")
             continue
-        shutil.copy(smoke.download(url, CACHE / "mods" / args.mc / name, sha1), work / "mods" / name)
+        if not (work / "mods" / name).exists():
+            shutil.copy(smoke.download(url, CACHE / "mods" / args.mc / name, sha1), work / "mods" / name)
         print(f"[client] mod {slug}: {name}")
 
     cmd = [args.java, "-Xmx2G", "-Dfiber.uiTest=1", *args.jvm_arg, "-Dfabric.gameJarPath=" + str(client_jar),
@@ -183,7 +185,16 @@ def main() -> int:
     print(f"[client] starting Minecraft {args.mc} with {loader_jar.name}")
     proc = subprocess.Popen(cmd, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     lines: list[str] = []
-    threading.Thread(target=lambda: [lines.append(l) for l in proc.stdout], daemon=True).start()
+    started = time.perf_counter()
+    title_at = []
+
+    def pump():
+        for line in proc.stdout:
+            lines.append(line)
+            if not title_at and "[Fiber UI test] title screen" in line:
+                title_at.append(time.perf_counter() - started)
+
+    threading.Thread(target=pump, daemon=True).start()
     stop = threading.Event()
     cap = threading.Thread(target=capture_loop, args=(proc, work / "shots", stop), daemon=True)
     cap.start()
@@ -207,6 +218,8 @@ def main() -> int:
             failures.append(f"log contains '{marker}'")
     if "[Fiber UI test] title screen" not in log:
         failures.append("the title screen was never reached")
+    if title_at:
+        print(f"[client] time to title screen: {title_at[0] * 1000:.0f} ms")
     shots = sorted((work / "shots").glob("shot-*.png"))
     print(f"[client] {len(shots)} screenshots in {work / 'shots'}")
     if failures:

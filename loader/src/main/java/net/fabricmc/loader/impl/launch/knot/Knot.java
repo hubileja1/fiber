@@ -154,6 +154,7 @@ public final class Knot extends FabricLauncherBase {
 		dev.fiber.loader.diagnostics.StartupProfiler.recordPhase("Mixin setup", System.nanoTime() - phaseStart); // Fiber
 
 		classLoader.initializeTransformers();
+		dev.fiber.loader.cache.TransformCache.init(loader); // Fiber: transformed class cache
 
 		if (MixinServiceKnot.getTransformer() != null) { // Fiber: per-mod Mixin timing for the startup profile
 			dev.fiber.loader.diagnostics.MixinTimingExtension.register(MixinServiceKnot.getTransformer());
