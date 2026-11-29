@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiber – Minecraft mod loader for Fabric mods</title>
+<meta name="description" content="Fiber is a free mod loader for Minecraft: Java Edition 1.21.4 and newer that runs Fabric mods unchanged. Loading screen, mod list, readable crash reports, faster start.">
+<meta name="theme-color" content="#07070C">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icon-256.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Fiber – runs Fabric mods unchanged">
+<meta property="og:description" content="A free mod loader for Minecraft: Java Edition 1.21.4 and newer, with a loading screen, a mod list and readable crash reports.">
+<meta property="og:image" content="https://hubileja1.github.io/fiber/assets/social-preview.png">
+<meta property="og:url" content="https://hubileja1.github.io/fiber/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="#top"><img src="assets/logo.png" alt="" width="28" height="28"><span>FIBER</span></a>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#install">Install</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://github.com/hubileja1/fiber">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <img class="hero-logo" src="assets/logo.png" alt="Fiber logo" width="168" height="168">
+    <h1>FIBER</h1>
+    <p class="tagline">A mod loader for Minecraft: Java Edition that <strong>runs Fabric mods unchanged</strong>.</p>
+    <div class="actions">
+      <a class="button primary" id="download-exe" href="https://github.com/hubileja1/fiber/releases/latest">Download for Windows</a>
+      <a class="button" id="download-jar" href="https://github.com/hubileja1/fiber/releases/latest">macOS &amp; Linux (.jar)</a>
+    </div>
+    <p class="meta"><span id="version">Latest release</span> · Minecraft 1.21.4 – 26.x · Free and open source (Apache 2.0)</p>
+  </section>
+
+  <section class="shots" aria-label="Screenshots">
+    <figure><img src="assets/loading-screen.png" alt="Fiber's loading screen with the progress bar and 'Loading mods 3 / 4'" loading="lazy" width="1280" height="720"><figcaption>Loading screen</figcaption></figure>
+    <figure><img src="assets/title-screen.jpg" alt="Minecraft title screen with a Mods button and 'Minecraft 1.21.4/Fiber' in the corner" loading="lazy" width="1280" height="720"><figcaption>Mods button in the menu</figcaption></figure>
+    <figure><img src="assets/mod-list.png" alt="Fiber's mod list showing Fabric API, Iris, Lithium and Sodium with their startup times" loading="lazy" width="1280" height="720"><figcaption>Mod list with startup times</figcaption></figure>
+  </section>
+
+  <section id="features">
+    <h2>What you get</h2>
+    <div class="grid">
+      <article>
+        <h3>Your Fabric mods, unchanged</h3>
+        <p>Fiber is built on Fabric Loader and reports itself as <code>fabricloader</code>, so Fabric mods and Fabric API load as they are. Tested with Fabric API, Sodium, Iris, Lithium, FerriteCore, C2ME and more.</p>
+      </article>
+      <article>
+        <h3>Works with your launcher</h3>
+        <p>The installer sets up the Minecraft Launcher, Prism Launcher, MultiMC and launchers that read <code>.minecraft/versions</code>, or saves an instance to import. No separate Java needed if your launcher has one.</p>
+      </article>
+      <article>
+        <h3>A mod list built in</h3>
+        <p>A Mods button on the title screen and in the pause menu: search, descriptions, links, config screens of mods that support Mod Menu, and how long every mod took to start.</p>
+      </article>
+      <article>
+        <h3>Crash reports that point at the cause</h3>
+        <p>Every crash report starts with the mod or Mixin that most likely caused it, with a link to that mod's issue tracker.</p>
+      </article>
+      <article>
+        <h3>Warnings before you play</h3>
+        <p>If installed mods declare a conflict or miss a recommended mod, Fiber tells you in plain words before the game starts.</p>
+      </article>
+      <article>
+        <h3>Starts faster</h3>
+        <p>Classes changed by mods are cached between launches. In our measurements: about 5&nbsp;% faster on servers and 8&nbsp;% to the title screen on clients.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Install in three steps</h2>
+    <ol class="steps">
+      <li><strong>Download</strong> <code>fiber-installer.exe</code> and run it. Windows may say “Windows protected your PC” because the installer is not code-signed yet: choose <em>More info → Run anyway</em>.</li>
+      <li><strong>Pick</strong> your Minecraft version and your launcher, then click <em>Install</em>.</li>
+      <li><strong>Play</strong> the <em>Fiber &lt;version&gt;</em> profile. Put Fabric mods into the <code>mods</code> folder; most of them also need <a href="https://modrinth.com/mod/fabric-api">Fabric API</a>.</li>
+    </ol>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Launcher</th><th>What the installer does</th></tr></thead>
+        <tbody>
+          <tr><td>Minecraft Launcher</td><td>Adds a “Fiber &lt;version&gt;” profile with the Fiber icon</td></tr>
+          <tr><td>Prism Launcher, MultiMC</td><td>Creates a “Fiber &lt;version&gt;” instance; Prism can then download Fabric mods for it</td></tr>
+          <tr><td>Launchers reading <code>.minecraft/versions</code></td><td>Adds the Fiber version</td></tr>
+          <tr><td>Others</td><td>Saves an instance <code>.zip</code> to import</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="versions">
+    <h2>Supported versions</h2>
+    <p>Fiber loads mods on <strong>Minecraft 1.21.4 and every newer version</strong>, including snapshots and pre-releases. Its loading screen and mod list run on 1.21.4 – 1.21.11 and 26.1 – 26.3; 26.4 is experimental. On other versions mods still load, without Fiber's own screens.</p>
+    <p>Fiber's version number is the Fabric Loader version it is built from, so mods that ask for a certain Fabric Loader know what they get.</p>
+  </section>
+
+  <section id="faq">
+    <h2>Questions</h2>
+    <details>
+      <summary>Do I still need Fabric API?</summary>
+      <p>Yes, if your mods need it, which most do. Fabric API is a normal mod: download it from <a href="https://modrinth.com/mod/fabric-api">Modrinth</a> and put it into <code>mods</code>.</p>
+    </details>
+    <details>
+      <summary>I use Mod Menu. Does that clash with Fiber's list?</summary>
+      <p>No. When Mod Menu is installed, Fiber steps aside and Mod Menu's list is used.</p>
+    </details>
+    <details>
+      <summary>Does it work with Modrinth App or CurseForge?</summary>
+      <p>Not directly: those apps only offer the loaders on their own lists. Prism Launcher can download mods from Modrinth and CurseForge for a Fiber instance.</p>
+    </details>
+    <details>
+      <summary>Can I turn off the class cache?</summary>
+      <p>Yes, start the game with <code>-Dfiber.classCache=false</code>. If a launch that used the cache ever crashes, Fiber switches the cache off for that set of mods by itself.</p>
+    </details>
+    <details>
+      <summary>Is this Fabric?</summary>
+      <p>Fiber is a fork of Fabric Loader and Fabric Installer (Apache 2.0) with its own installer and in-game screens. It is not affiliated with or endorsed by FabricMC.</p>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <p><a href="https://github.com/hubileja1/fiber">Source on GitHub</a> · <a href="https://github.com/hubileja1/fiber/releases">All releases</a> · <a href="https://github.com/hubileja1/fiber/issues">Report a problem</a></p>
+  <p class="small">Apache License 2.0. Based on Fabric Loader and Fabric Installer by FabricMC. Font: Space Grotesk (SIL Open Font License).<br>
+  Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+</footer>
+
+<script>
+// Point the download buttons straight at the files of the newest release.
+// Without JavaScript (or if GitHub's API is unavailable) they open the latest release page.
+fetch("https://api.github.com/repos/hubileja1/fiber/releases/latest")
+  .then(function (r) { return r.ok ? r.json() : null; })
+  .then(function (release) {
+    if (!release || !release.assets) return;
+    release.assets.forEach(function (a) {
+      if (/^fiber-installer-.*\.exe$/.test(a.name)) document.getElementById("download-exe").href = a.browser_download_url;
+      if (/^fiber-installer-.*\.jar$/.test(a.name)) document.getElementById("download-jar").href = a.browser_download_url;
+    });
+    document.getElementById("version").textContent = release.name || release.tag_name;
+  })
+  .catch(function () {});
+</script>
+</body>
+</html>

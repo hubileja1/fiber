@@ -184,3 +184,10 @@ python -I tools/bench_startup.py --mc 1.21.4 --java <java> --runs 5 --compare=-D
   there must be added to them (HEADER_FIBER was silently missing once). Verify releases with
   a fresh clone build before tagging.
 - v0.20.1 published 2026-11-29.
+
+## Website
+- `site/` (static HTML/CSS, Space Grotesk self-hosted) is deployed to GitHub Pages by
+  `.github/workflows/pages.yml` on every change: https://hubileja1.github.io/fiber/
+- Download buttons resolve the newest release through the GitHub API at page load and fall
+  back to /releases/latest. Screenshots come from tests/client-smoke runs.
+- Local preview: `.claude/launch.json` "site" (python http.server on 8765).
