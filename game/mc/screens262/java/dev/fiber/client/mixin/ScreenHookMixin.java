@@ -16,6 +16,8 @@
 
 package dev.fiber.client.mixin;
 
+import dev.fiber.client.mc.FiberModsScreen;
+import dev.fiber.client.mc.ScreenNav;
 import dev.fiber.client.ui.UiTest;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -32,7 +34,7 @@ public abstract class ScreenHookMixin {
 	@Inject(method = "setScreen", at = @At("HEAD"))
 	private void fiber$onSetScreen(Screen screen, CallbackInfo ci) {
 		if (UiTest.ENABLED && screen instanceof TitleScreen) {
-			UiTest.onTitleScreen(() -> Minecraft.getInstance().stop());
+			UiTest.onTitleScreen(() -> ScreenNav.open(new FiberModsScreen(screen)), Minecraft.getInstance()::execute, () -> Minecraft.getInstance().stop());
 		}
 	}
 }

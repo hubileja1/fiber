@@ -32,9 +32,21 @@ offer loaders from their own lists and cannot be supported by an installer.
 On other systems run the jar: `java -jar fiber-installer-<version>.jar`
 (`java -jar fiber-installer-<version>.jar help` lists command-line options).
 
+## In the game
+- **Loading screen** in Fiber's colours with "Loading mods X / Y".
+- **Mods** button on the title screen and in the pause menu: search, descriptions,
+  icons, authors, links, how long each mod took to start, and the mod's config screen
+  for mods that support Mod Menu. Installing Mod Menu replaces Fiber's list.
+- **Crash reports** start with the mod or Mixin that most likely caused the crash.
+- **Warnings** before the game starts when installed mods conflict.
+
+These run on Minecraft 1.21.4 - 1.21.11, 26.1 - 26.3 and (experimental) 26.4. On other
+versions Fiber still loads mods, without its own screens.
+
 ## Build
 Requires JDK 21+ (JDK 25 to run 26.x).
 ```
+cd game && ./gradlew collectVariants  # in-game UI, one build per Minecraft API generation
 cd loader && ./gradlew build
 cd installer && ./gradlew build     # -> installer/build/libs/fiber-installer-<version>.exe (built on Windows)
 ```

@@ -14,7 +14,61 @@ def variantFor = { String projectName ->
 	variants.find { projectName == it.name || projectName.startsWith(it.name + '-check-') }
 }
 
-subprojects { p ->
+def modMenuApiBuilds = gradle.ext.modMenuApiBuilds
+
+// ---- Mod Menu API compatibility mods ----
+configure(subprojects.findAll { it.name.startsWith('modmenu-api-') }) { p ->
+	def b = modMenuApiBuilds.find { it.name == p.name }
+	def obfuscated = b.mc.startsWith('1.')
+	apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+	group = 'dev.fiber'
+	version = '0.0.1' // lower than any real Mod Menu release, so the real one always wins
+	base.archivesName = p.name
+
+	dependencies {
+		minecraft "com.mojang:minecraft:${b.mc}"
+
+		if (obfuscated) {
+			mappings loom.officialMojangMappings()
+			modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+		} else {
+			implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+		}
+	}
+
+	sourceSets.main.java.srcDirs = [new File(rootProject.projectDir, 'modmenu-api/java')]
+	sourceSets.main.resources.srcDirs = []
+	tasks.withType(JavaCompile).configureEach {
+		it.options.encoding = 'UTF-8'
+		it.options.release = b.java
+	}
+
+	def generated = layout.buildDirectory.dir('generated/modmenu-api')
+	def gen = tasks.register('generateModMenuApiMetadata') {
+		outputs.dir(generated)
+		doLast {
+			def dir = generated.get().asFile
+			dir.mkdirs()
+			new File(dir, 'fabric.mod.json').text = """{
+  "schemaVersion": 1,
+  "id": "fiber-modmenu-api",
+  "version": "0.0.1",
+  "name": "Mod Menu API (built into Fiber)",
+  "description": "Lets mods that support Mod Menu show their config screens in Fiber's mod list. Not loaded when Mod Menu is installed.",
+  "license": "MIT",
+  "environment": "client",
+  "provides": ["modmenu"]
+}
+"""
+		}
+	}
+	sourceSets.main.resources.srcDir(generated)
+	tasks.named('processResources') { dependsOn gen }
+}
+
+// ---- fiber-ui variants and their version checks ----
+configure(subprojects.findAll { !it.name.startsWith('modmenu-api-') }) { p ->
 	def v = variantFor(p.name)
 	def isCheck = p.name.contains('-check-')
 	def mc = isCheck ? v.check.find { p.name.endsWith(it.replace('.', '_').replace('-', '_')) } : v.mc
@@ -38,8 +92,16 @@ subprojects { p ->
 	}
 
 	def root = rootProject.projectDir
-	sourceSets.main.java.srcDirs = [new File(root, 'common/src/main/java'), new File(root, 'mc/base/java')] +
+	// The Mod Menu API is compiled with each variant (to call it) but shipped in the nested mod.
+	sourceSets.main.java.srcDirs = [new File(root, 'common/src/main/java'), new File(root, 'mc/base/java'), new File(root, 'modmenu-api/java')] +
 			v.layers.collect { new File(root, "mc/${it}/java") }
+	tasks.named('jar') { exclude 'com/terraformersmc/**' }
+
+	if (!isCheck) {
+		dependencies {
+			include project(obfuscated ? ':modmenu-api-121' : ':modmenu-api-26')
+		}
+	}
 	sourceSets.main.resources.srcDirs = [new File(root, 'common/src/main/resources')]
 
 	tasks.withType(JavaCompile).configureEach {
@@ -76,7 +138,7 @@ subprojects { p ->
 					minVersion        : '0.8',
 					package           : 'dev.fiber.client.mixin',
 					compatibilityLevel: v.java >= 25 ? 'JAVA_25' : 'JAVA_21',
-					client            : ['LoadingOverlayAccessor', 'LoadingOverlayMixin', 'ScreenHookMixin'],
+					client            : ['LoadingOverlayAccessor', 'LoadingOverlayMixin', 'ScreenHookMixin', 'TitleScreenMixin', 'PauseScreenMixin'],
 					injectors         : [defaultRequire: 1],
 			]))
 		}

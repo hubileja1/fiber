@@ -286,7 +286,7 @@ public class MinecraftGameProvider implements GameProvider {
 			}
 
 			if (!argMap.containsKey("version")) {
-				argMap.put("version", "Fabric");
+				argMap.put("version", "Fiber"); // Fiber: was "Fabric"
 			}
 
 			String versionType = "";
@@ -295,7 +295,8 @@ public class MinecraftGameProvider implements GameProvider {
 				versionType = argMap.get("versionType") + "/";
 			}
 
-			argMap.put("versionType", versionType + "Fabric");
+			// Fiber: shown in the title screen corner ("Minecraft 1.21.4/Fiber"); the network brand is unchanged
+			argMap.put("versionType", versionType + "Fiber");
 
 			if (!argMap.containsKey("gameDir")) {
 				argMap.put("gameDir", getLaunchDirectory(argMap).toAbsolutePath().normalize().toString());

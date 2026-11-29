@@ -19,25 +19,25 @@ rootProject.name = 'fiber-game'
  */
 def variants = [
 	[name: 'mc1214',  mc: '1.21.4',     check: [],                           range: '"1.21.4"',
-	 layers: ['render121', 'gfx1214', 'tex1214', 'screens121'], java: 21],
+	 layers: ['render121', 'gfx1214', 'tex1214', 'screens121', 'modscreen1214'], java: 21],
 	[name: 'mc1215',  mc: '1.21.5',     check: [],                           range: '"1.21.5"',
-	 layers: ['render121', 'gfx1214', 'tex1215', 'screens121'], java: 21],
+	 layers: ['render121', 'gfx1214', 'tex1215', 'screens121', 'modscreen1214'], java: 21],
 	[name: 'mc1216',  mc: '1.21.6',     check: ['1.21.7', '1.21.8'],          range: '["1.21.6", "1.21.7", "1.21.8"]',
-	 layers: ['render121', 'gfx1216', 'tex1215', 'screens121'], java: 21],
+	 layers: ['render121', 'gfx1216', 'tex1215', 'screens121', 'modscreen1214'], java: 21],
 	[name: 'mc1219',  mc: '1.21.9',     check: ['1.21.10'],                   range: '["1.21.9", "1.21.10"]',
-	 layers: ['render121', 'gfx1216', 'tex1215', 'screens121'], java: 21],
+	 layers: ['render121', 'gfx1216', 'tex1215', 'screens121', 'modscreen1219'], java: 21],
 	[name: 'mc12111', mc: '1.21.11',    check: [],                           range: '"1.21.11"',
-	 layers: ['render121', 'gfx12111', 'tex12111', 'screens121'], java: 21],
+	 layers: ['render121', 'gfx12111', 'tex12111', 'screens121', 'modscreen1219'], java: 21],
 	[name: 'mc261',   mc: '26.1',       check: ['26.1.1', '26.1.2'],          range: '["26.1", "26.1.1", "26.1.2"]',
-	 layers: ['render26', 'gfx26', 'tex12111', 'screens121'], java: 25],
+	 layers: ['render26', 'gfx26', 'tex12111', 'screens121', 'modscreen26'], java: 25],
 	// 26.2 moved screen management from Minecraft to Gui.
 	[name: 'mc262',   mc: '26.2',       check: [],                           range: '"26.2"',
-	 layers: ['render26', 'gfx26', 'tex12111', 'screens262'], java: 25],
+	 layers: ['render26', 'gfx26', 'tex12111', 'screens262', 'modscreen26'], java: 25],
 	[name: 'mc263',   mc: '26.3',       check: [],                           range: '">=26.3 <26.4-alpha"',
-	 layers: ['render26', 'gfx26', 'tex12111', 'screens262'], java: 25],
+	 layers: ['render26', 'gfx26', 'tex12111', 'screens262', 'modscreen26'], java: 25],
 	// Experimental: built against a pre-release whose API may still change before 26.4.
 	[name: 'mc264',   mc: '26.4-pre-2', check: [],                           range: '[">=26.4-pre.2 <26.4-snapshot", ">=26.4-rc <26.5-alpha"]',
-	 layers: ['render264', 'gfx264', 'tex264', 'screens262'], java: 25],
+	 layers: ['render264', 'gfx264', 'tex264', 'screens262', 'modscreen264'], java: 25],
 ]
 
 gradle.ext.fiberVariants = variants
@@ -56,4 +56,23 @@ variants.eachWithIndex { v, i ->
 		checkDir.mkdirs()
 		project(":${checkName}").projectDir = checkDir
 	}
+}
+
+/*
+ * The Mod Menu API (com.terraformersmc.modmenu.api) as a separate mod that "provides" modmenu,
+ * nested in every variant. When the real Mod Menu is installed the loader keeps the real one
+ * and skips this copy, so the classes never clash. The API only refers to Screen and
+ * Component, whose names are stable per generation (intermediary on 1.21.x, Mojang names on
+ * 26.x), so two builds cover all variants.
+ */
+gradle.ext.modMenuApiBuilds = [
+	[name: 'modmenu-api-121', mc: '1.21.4', java: 21],
+	[name: 'modmenu-api-26',  mc: '26.1',   java: 25],
+]
+
+gradle.ext.modMenuApiBuilds.each { b ->
+	include b.name
+	def dir = file("build/variants/${b.name}")
+	dir.mkdirs()
+	project(":${b.name}").projectDir = dir
 }

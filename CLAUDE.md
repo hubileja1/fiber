@@ -142,3 +142,20 @@ python -I tools/api_probe.py [class ...]     # diff Minecraft API members across
   Text comes from Space Grotesk bitmap atlases (fonts aren't loaded yet), images are
   drawn 1:1 in pixel space (`tools/gen_ui_assets.py`).
 - `-Dfiber.uiTest=1` (tests only): logs overlay state, quits after the title screen.
+- Mod list (stage 4b): `ModList`/`ModInfo` in common (search, details, icons from mod
+  jars, links, profiler times via reflective StartupTimes, own buttons in Fiber colours);
+  `FiberModsScreen` per render/input generation (`mc/modscreen*`). "Mods" button: title
+  screen splits the "menu.online" (Realms) row, pause screen the "menu.returnToGame" row
+  (`MenuButtons`, nothing is moved). Links/folders open via `Platform` (OS commands;
+  26.3 removed Util.OS.openUri). Never put helpers in the Mixin package.
+- Mod Menu API: `game/modmenu-api` (5 types, same signatures as Mod Menu) built twice
+  (`modmenu-api-121` remapped, `modmenu-api-26`) as mod `fiber-modmenu-api` 0.0.1 that
+  provides `modmenu`, nested in each variant. The real Mod Menu always wins (it is a root
+  mod); `ConfigScreens.realModMenuInstalled()` then hides Fiber's button.
+- Loader: `FiberUiVariants.prune` drops fiber-ui variants for other MC versions before
+  resolution, so they never show up in "incompatible mods" explanations.
+- Loader shows "Minecraft <ver>/Fiber" in the title corner (versionType launch argument
+  in MinecraftGameProvider); the network brand stays "fabric" for server compatibility.
+- Client test: `--mods`, `--jvm-arg`; with -Dfiber.uiTest=1 the game opens the mod list
+  5 s after the title screen and quits 6 s later. Known: Sodium 0.9.4-beta.2 on 26.3
+  hangs at startup in this test setup also without fiber-ui (not a Fiber issue).

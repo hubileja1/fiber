@@ -17,7 +17,10 @@ The installer bundles:
   * XZ for Java (org.tukaani:xz, public domain / 0BSD)
   * mjson (Apache-2.0) and fabric-installer-native-lib (Apache-2.0)
 The loader bundles fiber-ui, which contains bitmap renderings of Space Grotesk
-(SIL Open Font License 1.1, branding/fonts/OFL.txt).
+(SIL Open Font License 1.1, branding/fonts/OFL.txt) and a reimplementation of the
+Mod Menu API, com.terraformersmc.modmenu.api (MIT, Copyright TerraformersMC and
+contributors, https://github.com/TerraformersMC/ModMenu), so that mods supporting
+Mod Menu show their config screens in Fiber's mod list.
 The loader bundles Sponge Mixin (MIT) and ASM (BSD-3-Clause) as upstream does.
 
 The original LICENSE files are kept in loader/LICENSE and installer/LICENSE.

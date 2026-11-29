@@ -27,15 +27,24 @@ public final class UiTest {
 
 	private UiTest() { }
 
-	/** @param quit stops the game; may be called from any thread */
-	public static synchronized void onTitleScreen(Runnable quit) {
+	/**
+	 * @param openModList opens Fiber's mod list (must be run on the render thread)
+	 * @param onRenderThread schedules a task on the render thread
+	 * @param quit stops the game; may be called from any thread
+	 */
+	public static synchronized void onTitleScreen(Runnable openModList, java.util.function.Consumer<Runnable> onRenderThread, Runnable quit) {
 		if (!ENABLED || titleSeen) return;
 		titleSeen = true;
 		System.out.println("[Fiber UI test] title screen");
 
 		Thread t = new Thread(() -> {
 			try {
-				Thread.sleep(Long.getLong("fiber.uiTest.quitDelay", 8000L));
+				Thread.sleep(Long.getLong("fiber.uiTest.modListDelay", 5000L)); // title screen stays visible for screenshots
+				onRenderThread.accept(() -> {
+					openModList.run();
+					System.out.println("[Fiber UI test] mod list opened");
+				});
+				Thread.sleep(Long.getLong("fiber.uiTest.quitDelay", 6000L));
 			} catch (InterruptedException e) {
 				return;
 			}
@@ -45,5 +54,10 @@ public final class UiTest {
 		}, "Fiber UI test");
 		t.setDaemon(true);
 		t.start();
+	}
+
+	/** Logged by the mod list when it is first shown during a test. */
+	public static void reportModList(int mods, int withConfig) {
+		if (ENABLED) System.out.println("[Fiber UI test] mod list shows " + mods + " mods, " + withConfig + " with a config screen");
 	}
 }

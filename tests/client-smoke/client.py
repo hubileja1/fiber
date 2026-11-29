@@ -137,6 +137,7 @@ def main() -> int:
     ap.add_argument("--java", required=True)
     ap.add_argument("--mods", default="")
     ap.add_argument("--seconds", type=int, default=150, help="hard time limit")
+    ap.add_argument("--jvm-arg", action="append", default=[], help="extra JVM argument (repeatable)")
     args = ap.parse_args()
     if platform.system() != "Windows":
         raise SystemExit("client test: Windows only")
@@ -153,16 +154,27 @@ def main() -> int:
     asset_index = assets(meta)
 
     work = WORK / args.mc
-    shutil.rmtree(work, ignore_errors=True)
-    (work / "mods").mkdir(parents=True)
-    (work / "shots").mkdir()
+    for _ in range(10):  # files can stay locked for a moment after the previous run
+        shutil.rmtree(work, ignore_errors=True)
+        if not work.exists():
+            break
+        time.sleep(1)
+    (work / "mods").mkdir(parents=True, exist_ok=True)
+    (work / "shots").mkdir(exist_ok=True)
+    for old in (work / "shots").glob("*.png"):
+        old.unlink()
     (work / "options.txt").write_text("onboardAccessibility:false\nnarrator:0\nsoundCategory_master:0\ntutorialStep:none\n"
                                       "joinedFirstServer:true\nskipMultiplayerWarning:true\n")
     for slug in filter(None, args.mods.split(",")):
-        url, name, sha1 = smoke.modrinth_file(slug, args.mc)
+        try:
+            url, name, sha1 = smoke.modrinth_file(slug, args.mc)
+        except LookupError as e:
+            print(f"[client] skipping {slug}: {e}")
+            continue
         shutil.copy(smoke.download(url, CACHE / "mods" / args.mc / name, sha1), work / "mods" / name)
+        print(f"[client] mod {slug}: {name}")
 
-    cmd = [args.java, "-Xmx2G", "-Dfiber.uiTest=1", "-Dfabric.gameJarPath=" + str(client_jar),
+    cmd = [args.java, "-Xmx2G", "-Dfiber.uiTest=1", *args.jvm_arg, "-Dfabric.gameJarPath=" + str(client_jar),
            "-cp", os.pathsep.join(map(str, cp)), "net.fabricmc.loader.impl.launch.knot.KnotClient",
            "--username", "FiberTest", "--version", args.mc, "--gameDir", str(work),
            "--assetsDir", str(CACHE / "assets"), "--assetIndex", asset_index,

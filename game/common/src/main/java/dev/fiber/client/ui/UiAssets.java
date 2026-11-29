@@ -62,6 +62,27 @@ public final class UiAssets {
 		}
 	}
 
+	/** Registers an image that is not part of Fiber's jar (e.g. a mod icon); cached by name. */
+	public static synchronized Tex external(String name, java.util.function.Supplier<byte[]> png) {
+		Object cached = CACHE.get(name);
+		if (cached == FAILED) return null;
+		if (cached != null) return (Tex) cached;
+
+		Tex tex = null;
+		byte[] data = png.get();
+
+		if (data != null && loader != null && Png.size(data) != null) {
+			try {
+				tex = loader.load(name, data);
+			} catch (RuntimeException e) {
+				tex = null;
+			}
+		}
+
+		CACHE.put(name, tex != null ? tex : FAILED);
+		return tex;
+	}
+
 	public static synchronized Tex logo(int size) {
 		return texture("logo-" + size);
 	}

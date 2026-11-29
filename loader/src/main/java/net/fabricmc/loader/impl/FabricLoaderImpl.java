@@ -225,6 +225,7 @@ public final class FabricLoaderImpl extends net.fabricmc.loader.FabricLoader {
 
 		Map<String, Set<ModCandidateImpl>> envDisabledMods = new HashMap<>();
 		modCandidates = discoverer.discoverMods(this, envDisabledMods);
+		modCandidates = dev.fiber.loader.FiberUiVariants.prune(modCandidates, getGameProvider().getNormalizedGameVersion()); // Fiber
 
 		// dump version and dependency overrides info
 
