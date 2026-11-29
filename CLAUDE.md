@@ -194,3 +194,4 @@ python -I tools/bench_startup.py --mc 1.21.4 --java <java> --runs 5 --compare=-D
 - Local preview: `.claude/launch.json` "site" (python http.server on 8765).
 - SEO: title/brand "Fiber Loader", `site/sitemap.xml`, JSON-LD SoftwareApplication in index.html
   (`softwareVersion` and sitemap `lastmod` are static: update them on each release).
+- `site/google5ec968ad229d816c.html` = Google Search Console ownership proof: never delete it.
