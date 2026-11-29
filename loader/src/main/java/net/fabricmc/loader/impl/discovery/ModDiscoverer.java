@@ -116,7 +116,7 @@ public final class ModDiscoverer {
 		// add builtin mods
 		for (BuiltinMod mod : loader.getGameProvider().getBuiltinMods()) {
 			if (!(mod.metadata.getVersion() instanceof SemanticVersion)) {
-				String error = String.format("%s uses the non-semantic version %s, which doesn't support range comparisons and may cause mod dependencies against it to fail unexpectedly. Consider updating Fabric Loader or explicitly specifying the game version with the fabric.gameVersion system property.",
+				String error = String.format("%s uses the non-semantic version %s, which doesn't support range comparisons and may cause mod dependencies against it to fail unexpectedly. Consider updating Fiber or explicitly specifying the game version with the fabric.gameVersion system property.",
 						mod.metadata.getId(), mod.metadata.getVersion());
 
 				if (loader.isDevelopmentEnvironment()) { // fail hard in-dev
@@ -132,6 +132,9 @@ public final class ModDiscoverer {
 
 		// Add the current Java version
 		candidates.add(MetadataVerifier.verifyIndev(createJavaMod(), loader.isDevelopmentEnvironment()));
+
+		// Fiber: expose the loader as "fiber" in addition to "fabricloader"
+		candidates.add(MetadataVerifier.verifyIndev(ModCandidateImpl.createBuiltin(dev.fiber.loader.Fiber.createBuiltinMod(), versionOverrides, depOverrides), loader.isDevelopmentEnvironment()));
 
 		ModResolutionException exception = null;
 

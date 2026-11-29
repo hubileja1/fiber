@@ -59,6 +59,7 @@ public final class Knot extends FabricLauncherBase {
 	private boolean unlocked;
 
 	public static void launch(String[] args, EnvType type) {
+		dev.fiber.loader.FiberProperties.applyAliases(); // Fiber: fiber.* -> fabric.*
 		setupUncaughtExceptionHandler();
 
 		try {
@@ -127,7 +128,7 @@ public final class Knot extends FabricLauncherBase {
 
 		provider = createGameProvider(args);
 		Log.finishBuiltinConfig();
-		Log.info(LogCategory.GAME_PROVIDER, "Loading %s %s with Fabric Loader %s", provider.getGameName(), provider.getRawGameVersion(), FabricLoaderImpl.VERSION);
+		Log.info(LogCategory.GAME_PROVIDER, "Loading %s %s with %s", provider.getGameName(), provider.getRawGameVersion(), dev.fiber.loader.Fiber.describe()); // Fiber
 
 		// Setup classloader
 		// TODO: Provide KnotCompatibilityClassLoader in non-exclusive-Fabric pre-1.13 environments?

@@ -31,8 +31,26 @@ Fiber is a fork of Fabric Loader + Fabric Installer for Minecraft Java
 
 ## Build & test
 ```
-cd loader && ./gradlew build      # loader jar + unit tests
+cd loader && ./gradlew build                 # loader jar + unit tests (spotless, checkstyle)
+python -I tools/gen_icons.py                 # regenerate icons after changing branding/
+python -I tests/server-smoke/run_all.py      # headless servers: 1.21.4, 26.3 (+Fabric API, Lithium), 26.4-pre-2
+python -I tests/server-smoke/smoke.py --mc <ver> --java <java> --mods fabric-api,lithium
 ```
-Each subproject (`loader/`, `installer/`) keeps its own upstream Gradle
-wrapper; there is no root build. Baseline: upstream loader 0.20.1 builds with
-JDK 22 and passes 41 tests (~6.5 min first build).
+- Each subproject (`loader/`, `installer/`) keeps its own upstream Gradle
+  wrapper; there is no root build.
+- JDK 25 (needed for 26.x) lives in `.tools/jdk-25*` (git-ignored).
+- Smoke tests download from Mojang, maven.fabricmc.net and Modrinth; cache and
+  server dirs are in `tests/server-smoke/{cache,work}` (git-ignored). They
+  accept the Minecraft EULA for the throw-away server.
+- Upstream unit tests and Fiber tests share one JVM: `FabricLauncherBase`
+  allows a single `setLauncher`, reset it via reflection in Fiber tests.
+
+## Identity (stage 1)
+- `dev.fiber.loader.Fiber`: name, version, builtin `fiber` mod.
+- `fabricloader` mod = loader's `fabric.mod.json`, version = upstream
+  (`FabricLoaderImpl.VERSION`), name "Fiber Loader". Jar = `fiber-loader-<fiber version>.jar`.
+- `FiberProperties`: `fiber.*` system properties alias `fabric.*`.
+- Kept for compatibility: `Knot/Fabric` mixin service name, config file names
+  (`fabric_loader_dependencies.json`, `fabric-server-launcher.properties`),
+  `.fabric` cache dir, upstream icon file names (contents are Fiber art).
+- Non-English `Messages_*.properties` are excluded from the jar.

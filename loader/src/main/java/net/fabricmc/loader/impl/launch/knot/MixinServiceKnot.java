@@ -184,7 +184,7 @@ public class MixinServiceKnot implements IMixinService, IClassProvider, IClassBy
 		return new IAdviceProvider() {
 			@Override
 			public String higherCompatibilityNeeded(int requiredCompatibility, String requiredCompatibilityString) {
-				return "Increase your Fabric Loader dependency to at least " + FabricMixinVersions.getMinLoaderVersion(requiredCompatibility);
+				return "Increase your 'fabricloader' dependency to at least " + FabricMixinVersions.getMinLoaderVersion(requiredCompatibility);
 			}
 		};
 	}

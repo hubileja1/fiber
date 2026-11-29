@@ -7,3 +7,5 @@ run/
 .vscode/
 tests/**/work/
 tests/**/cache/
+.tools/
+__pycache__/

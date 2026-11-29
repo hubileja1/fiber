@@ -127,7 +127,7 @@ public final class FabricGuiEntry {
 		GameProvider provider = FabricLoaderImpl.INSTANCE.tryGetGameProvider();
 
 		if (!isCI && !isNoGui && !GraphicsEnvironment.isHeadless() && (provider == null || provider.canOpenErrorGui())) {
-			String title = "Fabric Loader " + FabricLoaderImpl.VERSION;
+			String title = dev.fiber.loader.Fiber.NAME + " " + dev.fiber.loader.Fiber.VERSION; // Fiber
 			FabricStatusTree tree = new FabricStatusTree(title, mainText);
 			FabricStatusTab crashTab = tree.addTab(Localization.format("gui.tab.crash"));
 

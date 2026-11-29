@@ -38,6 +38,7 @@ public class FabricServerLauncher {
 	private static String mainClass = KnotServer.class.getName();
 
 	public static void main(String[] args) {
+		dev.fiber.loader.FiberProperties.applyAliases(); // Fiber: fiber.* -> fabric.*
 		URL propUrl = parentLoader.getResource("fabric-server-launch.properties");
 
 		if (propUrl != null) {
@@ -60,7 +61,7 @@ public class FabricServerLauncher {
 			try {
 				setup(args);
 			} catch (Exception e) {
-				throw new RuntimeException("Failed to setup Fabric server environment!", e);
+				throw new RuntimeException("Failed to set up the Fiber server environment!", e);
 			}
 		}
 
@@ -85,10 +86,10 @@ public class FabricServerLauncher {
 		if (!Files.exists(serverJar)) {
 			System.err.println("The Minecraft server .JAR is missing (" + serverJar + ")!");
 			System.err.println();
-			System.err.println("Fabric's server-side launcher expects the server .JAR to be provided.");
+			System.err.println("Fiber's server-side launcher expects the server .JAR to be provided.");
 			System.err.println("You can edit its location in fabric-server-launcher.properties.");
 			System.err.println();
-			System.err.println("Without the official Minecraft server .JAR, Fabric Loader cannot launch.");
+			System.err.println("Without the official Minecraft server .JAR, Fiber cannot launch.");
 			throw new RuntimeException("Missing game jar at " + serverJar);
 		}
 	}
