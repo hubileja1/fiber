@@ -12,6 +12,12 @@ This product is a fork of software developed by FabricMC
     Copyright 2016 FabricMC. Licensed under the Apache License, Version 2.0.
     Imported into installer/ at upstream commit 6e7d1ac.
 
+The installer bundles:
+  * Intermediary mappings by FabricMC (CC0-1.0), https://github.com/FabricMC/intermediary
+  * XZ for Java (org.tukaani:xz, public domain / 0BSD)
+  * mjson (Apache-2.0) and fabric-installer-native-lib (Apache-2.0)
+The loader bundles Sponge Mixin (MIT) and ASM (BSD-3-Clause) as upstream does.
+
 The original LICENSE files are kept in loader/LICENSE and installer/LICENSE.
 Files modified by Fiber keep their original copyright headers; Fiber's own
 code lives in the dev.fiber package.

@@ -28,7 +28,7 @@ import javax.swing.WindowConstants;
 
 public class CrashDialog {
 	public CrashDialog(Throwable throwable) {
-		JFrame frame = new JFrame(String.format("Fabric installer %s has crashed!", CrashDialog.class.getPackage().getImplementationVersion()));
+		JFrame frame = new JFrame(String.format("Fiber Installer %s has crashed", CrashDialog.class.getPackage().getImplementationVersion()) /* Fiber */);
 		Container pane = frame.getContentPane();
 		pane.setLayout(new BorderLayout());
 

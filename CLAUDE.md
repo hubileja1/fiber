@@ -32,6 +32,9 @@ Fiber is a fork of Fabric Loader + Fabric Installer for Minecraft Java
 ## Build & test
 ```
 cd loader && ./gradlew build                 # loader jar + unit tests (spotless, checkstyle)
+cd installer && ./gradlew build              # installer jar + .exe (build/launch4j) + tests; needs the loader jar
+cd installer && ./gradlew previewWindow      # render the window to build/preview/installer-window.png
+python -I tools/build_intermediary.py        # regenerate the embedded intermediary bundle (rarely needed)
 python -I tools/gen_icons.py                 # regenerate icons after changing branding/
 python -I tests/server-smoke/run_all.py      # headless servers: 1.21.4, 26.3 (+Fabric API, Lithium), 26.4-pre-2
 python -I tests/server-smoke/smoke.py --mc <ver> --java <java> --mods fabric-api,lithium
@@ -39,6 +42,8 @@ python -I tests/server-smoke/smoke.py --mc <ver> --java <java> --mods fabric-api
 - Each subproject (`loader/`, `installer/`) keeps its own upstream Gradle
   wrapper; there is no root build.
 - JDK 25 (needed for 26.x) lives in `.tools/jdk-25*` (git-ignored).
+- The user's global ~/.gradle/gradle.properties points Gradle at JDK 25, so both
+  subprojects use Gradle 9.1 (8.x cannot run on Java 25).
 - Smoke tests download from Mojang, maven.fabricmc.net and Modrinth; cache and
   server dirs are in `tests/server-smoke/{cache,work}` (git-ignored). They
   accept the Minecraft EULA for the throw-away server.
@@ -54,3 +59,21 @@ python -I tests/server-smoke/smoke.py --mc <ver> --java <java> --mods fabric-api
   (`fabric_loader_dependencies.json`, `fabric-server-launcher.properties`),
   `.fabric` cache dir, upstream icon file names (contents are Fiber art).
 - Non-English `Messages_*.properties` are excluded from the jar.
+
+## Installer (stage 2)
+- Client only, no tabs. New code in `installer/src/main/java/dev/fiber/installer`;
+  kept upstream helpers live in `net.fabricmc.installer.{util,launcher}`.
+- Layout copies `branding/installer-reference.png`: each row centred on its own,
+  controls at natural size, 463x324 window. Check with `./gradlew previewWindow`.
+- Versions: Mojang manifest, everything released at/after 1.21.4 (by releaseTime).
+  "Show snapshots" adds pre-releases, RCs and snapshots (all typed "snapshot"
+  by Mojang, told apart by id). Offline fallback: versions installed in .minecraft.
+- Offline install: loader jar + libraries (`build/embedded`, from the loader's
+  `fabric-installer.json`) and intermediary for the 68 obfuscated versions
+  (`src/main/resources/fiber/intermediary.tar.xz`, 284 MB of mappings -> 6.2 MB).
+- Version json: `versions/fiber-loader-<fiber>-<mc>/`, inherits vanilla, libraries
+  with `downloads.artifact.url = ""` (launcher must not download them).
+- Profile: key `fiber-loader-<mc>`, name "Fiber <mc>", icon = data URI of
+  branding/generated/icon-128.png, re-applied on every install.
+- .exe: Launch4j (`build/launch4j`), Fiber icon, asInvoker manifest, English
+  "Java not found" message pointing to Adoptium.

@@ -1,24 +1,31 @@
+import java.security.MessageDigest
+
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
 plugins {
 	id 'java'
-	id 'maven-publish'
 	id "checkstyle"
-	id "com.gradleup.shadow" version "8.3.0"
-	id "com.diffplug.spotless" version "6.20.0"
-	id "de.undercouch.download" version "5.6.0"
-	id "me.modmuss50.remotesign" version "0.4.0"
+	id "com.gradleup.shadow" version "9.2.2"
+	id "com.diffplug.spotless" version "8.0.0"
+	id "edu.sc.seis.launch4j" version "4.0.0"
 }
 
-version = '1.1.2'
-
+// Fiber: the installer is versioned with the loader it embeds.
+def loaderDir = file("../loader")
+def fiberSource = new File(loaderDir, "src/main/java/dev/fiber/loader/Fiber.java").text
+def fiberVersion = (fiberSource =~ /\s+VERSION\s*=\s*"(.*)";/)[0][1]
 def ENV = System.getenv()
-version = version + (ENV.GITHUB_ACTIONS ? "" : "+local")
+
+group = 'dev.fiber'
+version = fiberVersion + (ENV.GITHUB_ACTIONS ? "" : "+local")
 
 repositories {
 	maven {
 		name = 'Fabric'
 		url = 'https://maven.fabricmc.net/'
 	}
-    mavenCentral()
+	mavenCentral()
 }
 
 def nativeLibVersion = "0.1.3"
@@ -30,6 +37,9 @@ dependencies {
 	implementation ('org.sharegov:mjson:1.4.1') {
 		transitive false
 	}
+	// Reads the solid .tar.xz with intermediary mappings (public domain).
+	implementation 'org.tukaani:xz:1.10'
+	// Detects a running Minecraft Launcher (Apache-2.0).
 	nativeLibDistributions.each {
 		implementation "net.fabricmc.fabric-installer-native-lib:${it}:${nativeLibVersion}"
 	}
@@ -38,7 +48,7 @@ dependencies {
 }
 
 base {
-	archivesName = "fabric-installer"
+	archivesName = "fiber-installer"
 }
 
 java {
@@ -58,145 +68,154 @@ checkstyle {
 	toolVersion = "8.45"
 }
 
+// ---------------------------------------------------------------------------
+// Embedded files: the installer works offline and only talks to Mojang.
+// ---------------------------------------------------------------------------
+
+def embeddedDir = layout.buildDirectory.dir("embedded")
+
+static String sha1Hex(byte[] data) {
+	MessageDigest.getInstance("SHA-1").digest(data).encodeHex().toString()
+}
+
+static String mavenPath(String name) {
+	def (group, artifact, ver) = name.split(":", 3)
+	return "${group.replace('.', '/')}/${artifact}/${ver}/${artifact}-${ver}.jar"
+}
+
+tasks.register('embedLoader') {
+	description = "Embeds the Fiber loader, its libraries and icons into the installer"
+	def loaderJar = new File(loaderDir, "build/libs/fiber-loader-${version}.jar")
+	def installerJson = new File(loaderDir, "src/main/resources/fabric-installer.json")
+	def brandingDir = file("../branding/generated")
+	def intermediaryDir = file("src/main/resources/fiber")
+
+	inputs.files(loaderJar, installerJson)
+	inputs.dir(brandingDir)
+	outputs.dir(embeddedDir)
+
+	doLast {
+		if (!loaderJar.exists()) {
+			throw new GradleException("Fiber loader jar not found at ${loaderJar}. Build it first: cd loader && ./gradlew build")
+		}
+		if (!new File(intermediaryDir, "intermediary.tar.xz").exists()) {
+			throw new GradleException("Intermediary bundle missing. Run: python -I tools/build_intermediary.py")
+		}
+
+		def out = embeddedDir.get().asFile
+		project.delete(out)
+		def fiberOut = new File(out, "fiber")
+		def libraries = []
+
+		def meta = new JsonSlurper().parse(installerJson)
+		(meta.libraries.common + meta.libraries.client).each { lib ->
+			def path = mavenPath(lib.name)
+			def cache = new File(project.gradle.gradleUserHomeDir, "caches/fiber-embedded/${path}")
+			if (!cache.exists() || sha1Hex(cache.bytes) != lib.sha1) {
+				logger.lifecycle("Downloading ${lib.name}")
+				cache.parentFile.mkdirs()
+				cache.bytes = new URL(lib.url + path).bytes
+			}
+			def data = cache.bytes
+			if (sha1Hex(data) != lib.sha1) throw new GradleException("Checksum mismatch for ${lib.name}")
+			def dest = new File(fiberOut, "libraries/${path}")
+			dest.parentFile.mkdirs()
+			dest.bytes = data
+			libraries << [name: lib.name, path: path, sha1: lib.sha1, size: data.length]
+		}
+
+		def loaderName = "dev.fiber:fiber-loader:${version}"
+		def loaderPath = mavenPath(loaderName)
+		def loaderData = loaderJar.bytes
+		def loaderDest = new File(fiberOut, "libraries/${loaderPath}")
+		loaderDest.parentFile.mkdirs()
+		loaderDest.bytes = loaderData
+		libraries << [name: loaderName, path: loaderPath, sha1: sha1Hex(loaderData), size: loaderData.length]
+
+		new File(fiberOut, "loader.json").text = JsonOutput.prettyPrint(JsonOutput.toJson([
+				version  : version,
+				mainClass: meta.mainClass,
+				libraries: libraries
+		]))
+
+		[16, 32, 48, 64, 128, 256].each { size ->
+			project.copy {
+				from new File(brandingDir, "icon-${size}.png")
+				into new File(fiberOut, "icons")
+			}
+		}
+		// The launcher profile icon (data URI in launcher_profiles.json).
+		project.copy {
+			from new File(brandingDir, "icon-128.png")
+			into out
+			rename { "profile_icon.png" }
+		}
+	}
+}
+
+sourceSets.main.resources.srcDir(embeddedDir)
+processResources.dependsOn embedLoader
+
+// ---------------------------------------------------------------------------
+// Packaging
+// ---------------------------------------------------------------------------
+
+jar {
+	enabled = false
+}
+
 shadowJar {
 	manifest {
-		attributes 'Implementation-Title': 'FabricInstaller',
+		attributes 'Implementation-Title': 'Fiber Installer',
 				'Implementation-Version': project.version,
-				'Main-Class': 'net.fabricmc.installer.Main'
+				'Main-Class': 'dev.fiber.installer.Main',
+				'Enable-Native-Access': 'ALL-UNNAMED'
 	}
 
 	minimize()
 	archiveClassifier.set(null)
-	exclude('icon.ico')
+	from("../NOTICE")
+	from("LICENSE")
 }
 
-import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
-tasks.register('serverJar', ShadowJar) {
-	manifest {
-		attributes 'Implementation-Title': 'FabricInstaller',
-			'Implementation-Version': project.version,
-			'Main-Class': 'net.fabricmc.installer.ServerLauncher',
-			'Enable-Native-Access': 'ALL-UNNAMED'
-	}
-
-	minimize()
-	exclude('icon.ico')
-	exclude('*.png')
-	exclude('natives/*')
-
-	archiveClassifier = "server"
-	from sourceSets.main.output
-	configurations = [project.configurations.compileClasspath]
-}
-assemble.dependsOn serverJar
-
-def bootstrapVersion = "0.7.0"
-def bootstrapArch = "i686"
-
-tasks.register('downloadBootstrap', Download) {
-	src "https://maven.fabricmc.net/net/fabricmc/fabric-installer-native-bootstrap/windows-${bootstrapArch}/${bootstrapVersion}/windows-${bootstrapArch}-${bootstrapVersion}.exe"
-	dest layout.buildDirectory
-	overwrite false
+launch4j {
+	mainClassName = 'dev.fiber.installer.Main'
+	setJarTask(project.tasks.shadowJar)
+	outfile = "fiber-installer-${project.version}.exe"
+	icon = file("../branding/generated/fiber.ico").absolutePath
+	headerType = 'gui'
+	manifest = file("src/launch4j/fiber-installer.manifest").absolutePath
+	jreMinVersion = '1.8.0'
+	downloadUrl = 'https://adoptium.net/temurin/releases/'
+	messagesJreNotFoundError = 'Fiber Installer needs Java 8 or newer, which was not found on this computer.\n\nClick OK to open the download page for Java (Eclipse Temurin), install it and run the installer again.'
+	messagesJreVersionError = 'Fiber Installer needs Java 8 or newer. Click OK to open the download page.'
+	productName = 'Fiber Installer'
+	internalName = 'fiber-installer'
+	fileDescription = 'Fiber Installer'
+	copyright = 'The Fiber contributors. Apache License 2.0.'
+	companyName = 'The Fiber contributors'
+	textVersion = project.version
+	version = fiberVersion + '.0'
 }
 
-remoteSign {
-	requestUrl = ENV.SIGNING_SERVER
-	pgpAuthKey = ENV.SIGNING_PGP_KEY
-	jarAuthKey = ENV.SIGNING_JAR_KEY
+build.dependsOn createExe
 
-	useDummyForTesting = !providers.environmentVariable("SIGNING_SERVER").present
-
-	sign (shadowJar)
-
-	afterEvaluate {
-		sign publishing.publications.maven
-	}
-}
-
-tasks.register('nativeExe', FileOutput) {
-	dependsOn shadowJar
-	dependsOn downloadBootstrap
-	dependsOn signShadowJar
-	output = file("${projectDir}/build/libs/${base.archivesName.get()}-${project.version}.exe")
-	outputs.upToDateWhen { false }
-
-	doFirst {
-		output.delete()
-	}
-
-	doLast {
-		output.createNewFile()
-		output.setBytes downloadBootstrap.outputFiles.first().readBytes()
-
-		output.append signShadowJar.output.get().getAsFile().readBytes()
-	}
-}
-build.dependsOn nativeExe
-
-jar {
-	enabled = false
-
-	manifest {
-		attributes('Enable-Native-Access': 'ALL-UNNAMED')
-	}
+// Renders the installer window's contents to build/preview/installer-window.png (no screen capture).
+tasks.register('previewWindow', JavaExec) {
+	dependsOn testClasses
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.fiber.installer.WindowPreview'
+	args layout.buildDirectory.file("preview/installer-window.png").get().asFile.absolutePath
 }
 
 spotless {
 	java {
 		licenseHeaderFile(rootProject.file("HEADER"))
+		targetExclude '**/dev/fiber/**/*.java'
 	}
-}
-
-publishing {
-	publications {
-		maven(MavenPublication) {
-			groupId project.group
-			artifactId base.archivesName.get()
-			version project.version
-
-			artifact (signShadowJar.output) {
-				classifier null
-				builtBy shadowJar
-			}
-
-			artifact (nativeExe.output) {
-				builtBy nativeExe
-			}
-
-			// No point in signing as it is designed to get modified
-			artifact (serverJar) {
-				classifier "server"
-			}
-		}
+	// Fiber: own code carries the Fiber copyright header
+	format 'fiberJava', {
+		target 'src/**/java/dev/fiber/**/*.java'
+		licenseHeaderFile(rootProject.file("HEADER_FIBER"), 'package ')
 	}
-	repositories {
-		maven {
-			if (ENV.MAVEN_URL) {
-				url ENV.MAVEN_URL
-				credentials {
-					username ENV.MAVEN_USERNAME
-					password ENV.MAVEN_PASSWORD
-				}
-			}
-		}
-	}
-}
-
-// A task to ensure that the version being released has not already been released.
-tasks.register('checkVersion') {
-	doFirst {
-		def xml = new URL("https://maven.fabricmc.net/net/fabricmc/fabric-installer/maven-metadata.xml").text
-		def metadata = new groovy.xml.XmlSlurper().parseText(xml)
-		def versions = metadata.versioning.versions.version*.text();
-		if (versions.contains(version)) {
-			throw new RuntimeException("${version} has already been released!")
-		}
-	}
-}
-
-publish.mustRunAfter checkVersion
-
-class FileOutput extends DefaultTask {
-	@OutputFile
-	File output
 }
