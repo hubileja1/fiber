@@ -1,0 +1,55 @@
+# Daily check for a new Fabric Loader release. When one exists, Fiber is updated
+# on a branch (tools/sync_upstream.py: merge, build, unit tests, server smoke tests)
+# and a pull request is opened for review. Nothing is merged automatically.
+name: Follow Fabric Loader
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for a new release
+        id: check
+        run: |
+          set +e
+          python3 -I tools/sync_upstream.py --check
+          code=$?
+          if [ $code -eq 3 ]; then echo "update=true" >> "$GITHUB_OUTPUT"; elif [ $code -ne 0 ]; then exit $code; fi
+
+      - uses: actions/setup-java@v4
+        if: steps.check.outputs.update == 'true'
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+
+      - name: Update, build and test
+        if: steps.check.outputs.update == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p .tools && ln -s "$JAVA_HOME_25_X64" .tools/jdk-25
+          python3 -I tools/sync_upstream.py
+
+      - name: Open pull request
+        if: steps.check.outputs.update == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch=$(git rev-parse --abbrev-ref HEAD)
+          git push origin "$branch"
+          gh pr create --head "$branch" --title "Update Fabric Loader (${branch#sync/fabric-loader-})" \
+            --body "Automated update by tools/sync_upstream.py. Loader and installer build, unit tests and server smoke tests passed."

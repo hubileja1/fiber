@@ -36,16 +36,19 @@ import net.fabricmc.loader.impl.util.UrlUtil;
 public final class Fiber {
 	public static final String NAME = "Fiber";
 	public static final String MOD_ID = "fiber";
-	/** Fiber's own version. Keep in sync with the loader build (read by build.gradle). */
-	public static final String VERSION = "1.0.0";
-	/** The upstream Fabric Loader version this build is API compatible with. */
+	/**
+	 * Fiber is versioned like the Fabric Loader release it is built from, so Fiber 0.20.1
+	 * contains Fabric Loader 0.20.1. Updating the upstream code updates this automatically.
+	 */
+	public static final String VERSION = FabricLoaderImpl.VERSION;
+	/** The upstream Fabric Loader version this build is API compatible with (same as {@link #VERSION}). */
 	public static final String FABRIC_COMPAT_VERSION = FabricLoaderImpl.VERSION;
 
 	private Fiber() { }
 
 	/** Human readable identification, e.g. for logs and crash reports. */
 	public static String describe() {
-		return NAME + " " + VERSION + " (Fabric Loader " + FABRIC_COMPAT_VERSION + " compatible)";
+		return NAME + " " + VERSION + " (Fabric Loader compatible)";
 	}
 
 	/** Creates the builtin {@code fiber} mod that is exposed next to {@code fabricloader}. */

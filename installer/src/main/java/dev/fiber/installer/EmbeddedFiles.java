@@ -100,14 +100,18 @@ public final class EmbeddedFiles {
 	}
 
 	/**
-	 * Copies an embedded library into the launcher's library folder.
+	 * Copies an embedded library into a Maven-style library folder ({@code libraries/<group>/<name>/...}).
 	 * An existing file with the expected checksum is left untouched.
 	 */
 	public void installLibrary(Library lib, Path librariesDir) throws IOException {
-		Path dest = librariesDir.resolve(lib.path);
+		copyLibrary(lib, librariesDir.resolve(lib.path));
+	}
+
+	/** Copies an embedded library to {@code dest}, verifying its checksum. */
+	public void copyLibrary(Library lib, Path dest) throws IOException {
 		if (Files.isRegularFile(dest) && lib.sha1.equalsIgnoreCase(Utils.sha1String(dest))) return;
 
-		Files.createDirectories(dest.getParent());
+		Files.createDirectories(dest.toAbsolutePath().getParent());
 		Path tmp = dest.resolveSibling(dest.getFileName() + ".tmp");
 
 		try (InputStream in = openResource("libraries/" + lib.path)) {
@@ -122,6 +126,11 @@ public final class EmbeddedFiles {
 		}
 
 		Files.move(tmp, dest, StandardCopyOption.REPLACE_EXISTING);
+	}
+
+	/** File name of a library, as used by launchers with a flat library folder (Prism, MultiMC). */
+	public static String fileName(String mavenPath) {
+		return mavenPath.substring(mavenPath.lastIndexOf('/') + 1);
 	}
 
 	/** Maven-style library name of the intermediary mappings for an obfuscated version. */
@@ -141,12 +150,18 @@ public final class EmbeddedFiles {
 	 * @return the jar's location
 	 */
 	public Path installIntermediary(String gameVersion, Path librariesDir) throws IOException {
+		Path dest = librariesDir.resolve(mavenPath(intermediaryName(gameVersion)));
+		writeIntermediary(gameVersion, dest);
+		return dest;
+	}
+
+	/** Writes the intermediary mappings jar for {@code gameVersion} to {@code dest}. */
+	public void writeIntermediary(String gameVersion, Path dest) throws IOException {
 		if (!hasIntermediary(gameVersion)) throw new IllegalArgumentException("No embedded intermediary for " + gameVersion);
 
 		String expectedSha1 = intermediaryIndex.at(gameVersion).asString();
-		Path dest = librariesDir.resolve(mavenPath(intermediaryName(gameVersion)));
 
-		if (Files.isRegularFile(dest) && expectedSha1.equalsIgnoreCase(mappingsSha1(dest))) return dest;
+		if (Files.isRegularFile(dest) && expectedSha1.equalsIgnoreCase(mappingsSha1(dest))) return;
 
 		byte[] tiny = extractMappings(gameVersion);
 
@@ -154,7 +169,7 @@ public final class EmbeddedFiles {
 			throw new IOException("The installer is damaged: checksum mismatch for the " + gameVersion + " mappings. Please download it again.");
 		}
 
-		Files.createDirectories(dest.getParent());
+		Files.createDirectories(dest.toAbsolutePath().getParent());
 		Path tmp = dest.resolveSibling(dest.getFileName() + ".tmp");
 
 		try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(tmp))) {
@@ -163,7 +178,6 @@ public final class EmbeddedFiles {
 		}
 
 		Files.move(tmp, dest, StandardCopyOption.REPLACE_EXISTING);
-		return dest;
 	}
 
 	/** Reads one version's mappings out of the solid xz-compressed tar archive. */

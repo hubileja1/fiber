@@ -29,7 +29,6 @@ import net.fabricmc.installer.util.ArgumentParser;
 import net.fabricmc.installer.util.CrashDialog;
 import net.fabricmc.installer.util.InstallerProgress;
 import net.fabricmc.installer.util.OperatingSystem;
-import net.fabricmc.installer.util.Utils;
 
 public final class Main {
 	public static final String TITLE = "Fiber Installer";
@@ -62,8 +61,11 @@ public final class Main {
 		} else {
 			System.out.println("Usage:");
 			System.out.println("  (no arguments)  open the installer window");
-			System.out.println("  client -dir <launcher dir> -mcversion <version, default: latest release> [-snapshot]");
+			System.out.println("  client [-target official|prism|multimc|folder|zip] [-dir <folder>]");
+			System.out.println("         [-mcversion <version, default: latest release>] [-snapshot]");
 			System.out.println("         [-noprofile] [-launcher win32|microsoft_store]");
+			System.out.println("  -dir is the .minecraft folder (official, folder), the launcher's data folder");
+			System.out.println("  (prism, multimc) or the folder to save the instance .zip in (zip).");
 		}
 	}
 
@@ -73,22 +75,47 @@ public final class Main {
 	}
 
 	private static void installCli(ArgumentParser args) throws Exception {
-		Path dir = Paths.get(args.getOrDefault("dir", () -> Utils.findDefaultInstallDir().toString())).toAbsolutePath();
+		InstallTarget target = args.has("target") ? InstallTarget.fromCli(args.get("target")) : InstallTarget.OFFICIAL;
+		String dirArg = args.get("dir");
+
+		if (dirArg == null) {
+			dirArg = target.defaultLocation();
+			if (dirArg.isEmpty()) throw new IllegalArgumentException("Pass the " + target.displayName + " folder with -dir");
+		}
+
+		Path dir = Paths.get(dirArg).toAbsolutePath();
 		EmbeddedFiles files = EmbeddedFiles.load();
 		String gameVersion = args.get("mcversion");
+		Path versionSource = target.supportsProfile() ? dir : null;
 
 		if (gameVersion == null) {
-			List<MinecraftVersions.Version> list = MinecraftVersions.load(dir).list(args.has("snapshot"));
+			List<MinecraftVersions.Version> list = MinecraftVersions.load(versionSource).list(args.has("snapshot"));
 			if (list.isEmpty()) throw new IllegalStateException("No supported Minecraft version found");
 			gameVersion = list.get(0).id;
 		} else if (!files.hasIntermediary(gameVersion)) {
 			// Validate against Mojang's list unless it's a version whose mappings are embedded.
-			MinecraftVersions versions = MinecraftVersions.load(dir);
-
-			if (versions.find(gameVersion) == null) {
+			if (MinecraftVersions.load(versionSource).find(gameVersion) == null) {
 				throw new IllegalArgumentException("Minecraft " + gameVersion + " is not supported. Fiber supports "
 						+ MinecraftVersions.FIRST_VERSION + " and newer.");
 			}
+		}
+
+		switch (target) {
+		case PRISM:
+		case MULTIMC: {
+			MultiMcInstance.Flavor flavor = target == InstallTarget.PRISM ? MultiMcInstance.Flavor.PRISM : MultiMcInstance.Flavor.MULTIMC;
+			Path instance = MultiMcInstance.install(flavor, dir, gameVersion, files, InstallerProgress.CONSOLE);
+			System.out.println("Created " + flavor.displayName + " instance \"" + MultiMcInstance.instanceName(gameVersion) + "\" in " + instance);
+			return;
+		}
+		case ZIP: {
+			Path zip = dir.resolve(InstallTarget.zipFileName(gameVersion));
+			MultiMcInstance.exportZip(zip, gameVersion, files, InstallerProgress.CONSOLE);
+			System.out.println("Saved instance to " + zip);
+			return;
+		}
+		default:
+			break;
 		}
 
 		String versionId = ClientInstall.install(dir, gameVersion, files, InstallerProgress.CONSOLE);
@@ -104,6 +131,7 @@ public final class Main {
 		} else if (types.size() == 1) {
 			type = types.get(0);
 		} else if (types.isEmpty()) {
+			if (target == InstallTarget.FOLDER) return; // launchers without profile files just list the version
 			throw new FileNotFoundException("No launcher_profiles.json found in " + dir + ". Run the Minecraft Launcher once, or pass -noprofile.");
 		} else {
 			throw new IllegalArgumentException("Both the standalone and the Microsoft Store launcher are installed; choose one with -launcher win32|microsoft_store");

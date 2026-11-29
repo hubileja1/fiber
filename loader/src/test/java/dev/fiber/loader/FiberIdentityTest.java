@@ -131,7 +131,7 @@ public class FiberIdentityTest {
 	public void describeMentionsBothVersions() {
 		String s = Fiber.describe();
 		Assertions.assertTrue(s.startsWith("Fiber " + Fiber.VERSION), s);
-		Assertions.assertTrue(s.contains(FabricLoaderImpl.VERSION), s);
+		Assertions.assertEquals(FabricLoaderImpl.VERSION, Fiber.VERSION, "Fiber is versioned like upstream Fabric Loader");
 	}
 
 	@Test

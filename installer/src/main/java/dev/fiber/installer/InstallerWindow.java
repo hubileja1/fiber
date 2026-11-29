@@ -65,7 +65,8 @@ import net.fabricmc.installer.util.Utils;
 public final class InstallerWindow extends JFrame implements InstallerProgress {
 	/** Size of the reference installer window. */
 	static final int WINDOW_WIDTH = 463;
-	static final int WINDOW_HEIGHT = 324;
+	/** Reference height (324) plus the extra "Launcher" row. */
+	static final int WINDOW_HEIGHT = 367;
 	private static final int TOP_PADDING = 24;
 	private static final int ROW_GAP = 22;
 	private static final String FABRIC_API_URL = "https://modrinth.com/mod/fabric-api";
@@ -77,6 +78,8 @@ public final class InstallerWindow extends JFrame implements InstallerProgress {
 	private JComboBox<String> gameVersionComboBox;
 	private JCheckBox snapshotCheckBox;
 	private JComboBox<String> loaderVersionComboBox;
+	private JComboBox<InstallTarget> targetComboBox;
+	private JLabel locationLabel;
 	private JTextField installLocation;
 	private JCheckBox createProfile;
 	private JLabel statusLabel;
@@ -125,15 +128,25 @@ public final class InstallerWindow extends JFrame implements InstallerProgress {
 		loaderVersionComboBox = new JComboBox<>(new String[] {files.loaderVersion()});
 		addRow(pane, new JLabel("Loader Version:"), loaderVersionComboBox);
 
-		installLocation = new JTextField(Utils.findDefaultInstallDir().toString(), 20);
+		targetComboBox = new JComboBox<>(InstallTarget.values());
+		targetComboBox.setToolTipText("The launcher you play with");
+		addRow(pane, new JLabel("Launcher:"), targetComboBox);
+
+		InstallTarget initial = InstallTarget.detectDefault();
+		locationLabel = new JLabel(initial.locationLabel());
+		installLocation = new JTextField(initial.defaultLocation(), 20);
 		installLocation.setCaretPosition(0); // show the start of the path, like the reference
 		JButton selectFolder = new JButton("...");
 		selectFolder.setPreferredSize(new Dimension(selectFolder.getPreferredSize().width, installLocation.getPreferredSize().height));
 		selectFolder.addActionListener(e -> selectInstallLocation());
-		addRow(pane, new JLabel("Select Install Location"), installLocation, selectFolder);
+		addRow(pane, locationLabel, installLocation, selectFolder);
 
 		createProfile = new JCheckBox("Create profile", true);
 		addRow(pane, createProfile);
+
+		targetComboBox.setSelectedItem(initial);
+		targetComboBox.addActionListener(e -> onTargetChanged());
+		createProfile.setEnabled(initial.supportsProfile());
 
 		statusLabel = new JLabel("Loading versions");
 		addRow(pane, statusLabel);
@@ -159,10 +172,23 @@ public final class InstallerWindow extends JFrame implements InstallerProgress {
 		parent.add(row);
 	}
 
+	private InstallTarget target() {
+		return (InstallTarget) targetComboBox.getSelectedItem();
+	}
+
+	private void onTargetChanged() {
+		InstallTarget t = target();
+		locationLabel.setText(t.locationLabel());
+		installLocation.setText(t.defaultLocation());
+		installLocation.setCaretPosition(0);
+		createProfile.setEnabled(t.supportsProfile());
+		createProfile.setToolTipText(t.supportsProfile() ? null : t.displayName + " gets a Fiber instance instead of a profile");
+	}
+
 	void loadVersions() {
 		new Thread(() -> {
 			try {
-				MinecraftVersions loaded = MinecraftVersions.load(Paths.get(installLocation.getText()));
+				MinecraftVersions loaded = MinecraftVersions.load(Utils.findDefaultInstallDir());
 
 				SwingUtilities.invokeLater(() -> {
 					versions = loaded;
@@ -195,8 +221,9 @@ public final class InstallerWindow extends JFrame implements InstallerProgress {
 
 	private void selectInstallLocation() {
 		JFileChooser chooser = new JFileChooser();
-		chooser.setCurrentDirectory(new File(installLocation.getText()));
-		chooser.setDialogTitle("Select Install Location");
+		String current = installLocation.getText().trim();
+		chooser.setCurrentDirectory(new File(current.isEmpty() ? System.getProperty("user.home", ".") : current));
+		chooser.setDialogTitle(target().locationLabel());
 		chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
 		chooser.setAcceptAllFileFilterUsed(false);
 
@@ -210,26 +237,36 @@ public final class InstallerWindow extends JFrame implements InstallerProgress {
 		String gameVersion = (String) gameVersionComboBox.getSelectedItem();
 		if (gameVersion == null) return;
 
-		if (MojangLauncherHelperWrapper.isMojangLauncherOpen()) {
+		InstallTarget t = target();
+
+		if (installLocation.getText().trim().isEmpty()) {
+			setStatus("Choose the " + t.displayName + " folder first.", true);
+			return;
+		}
+
+		Path location = Paths.get(installLocation.getText().trim()).toAbsolutePath();
+
+		if (t == InstallTarget.OFFICIAL && MojangLauncherHelperWrapper.isMojangLauncherOpen()) {
 			int answer = JOptionPane.showConfirmDialog(this,
 					"Please close the Minecraft Launcher before installing, so it does not overwrite the new profile.\n\nContinue anyway?",
 					"Minecraft Launcher is open", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
 			if (answer != JOptionPane.YES_OPTION) return;
 		}
 
-		Path mcDir = Paths.get(installLocation.getText()).toAbsolutePath();
 		Main.LauncherType launcherType = null;
 
-		if (createProfile.isSelected()) {
-			List<Main.LauncherType> types = Main.LauncherType.installed(mcDir);
+		if (t.supportsProfile() && createProfile.isSelected()) {
+			List<Main.LauncherType> types = Main.LauncherType.installed(location);
 
-			if (types.isEmpty()) {
+			if (types.isEmpty() && t == InstallTarget.OFFICIAL) {
 				setStatus("No launcher profiles found. Run the Minecraft Launcher once, then install again.", true);
 				return;
 			}
 
-			launcherType = types.size() == 1 ? types.get(0) : askLauncherType();
-			if (launcherType == null) return;
+			if (!types.isEmpty()) {
+				launcherType = types.size() == 1 ? types.get(0) : askLauncherType();
+				if (launcherType == null) return;
+			}
 		}
 
 		final Main.LauncherType profileTarget = launcherType;
@@ -238,16 +275,45 @@ public final class InstallerWindow extends JFrame implements InstallerProgress {
 
 		new Thread(() -> {
 			try {
-				String versionId = ClientInstall.install(mcDir, gameVersion, files, this);
-				if (profileTarget != null) ClientInstall.createProfile(mcDir.resolve(profileTarget.profileFile), versionId, gameVersion);
+				String message;
+				Path open;
 
+				switch (t) {
+				case PRISM:
+				case MULTIMC: {
+					MultiMcInstance.Flavor flavor = t == InstallTarget.PRISM ? MultiMcInstance.Flavor.PRISM : MultiMcInstance.Flavor.MULTIMC;
+					open = MultiMcInstance.install(flavor, location, gameVersion, files, this);
+					message = "Start the <b>" + MultiMcInstance.instanceName(gameVersion) + "</b> instance in " + flavor.displayName
+							+ ". If it is already running, it shows the new instance after a moment.";
+					break;
+				}
+				case ZIP: {
+					Path zip = location.resolve(InstallTarget.zipFileName(gameVersion));
+					MultiMcInstance.exportZip(zip, gameVersion, files, this);
+					open = location;
+					message = "Saved <b>" + zip.getFileName() + "</b>.<br>Import it in your launcher, e.g. in Prism Launcher or MultiMC: "
+							+ "<i>Add Instance &rarr; Import</i>.";
+					break;
+				}
+				default: {
+					String versionId = ClientInstall.install(location, gameVersion, files, this);
+					if (profileTarget != null) ClientInstall.createProfile(location.resolve(profileTarget.profileFile), versionId, gameVersion);
+					open = location.resolve("mods");
+					message = profileTarget != null
+							? "Select the <b>" + ClientInstall.profileName(gameVersion) + "</b> profile in the launcher to play."
+							: "Select the <b>" + versionId + "</b> version in your launcher to play.";
+				}
+				}
+
+				final String text = message;
+				final Path folder = open;
 				SwingUtilities.invokeLater(() -> {
 					setStatus("Ready to install", false);
-					showInstalledMessage(gameVersion, mcDir.resolve("mods"));
+					showInstalledMessage(gameVersion, text, folder);
 				});
-			} catch (Throwable t) {
-				t.printStackTrace();
-				SwingUtilities.invokeLater(() -> showError(t));
+			} catch (Throwable ex) {
+				ex.printStackTrace();
+				SwingUtilities.invokeLater(() -> showError(ex));
 			} finally {
 				SwingUtilities.invokeLater(() -> installButton.setEnabled(true));
 			}
@@ -268,12 +334,11 @@ public final class InstallerWindow extends JFrame implements InstallerProgress {
 		return choice < 0 ? null : options[choice];
 	}
 
-	private void showInstalledMessage(String gameVersion, Path modsDir) {
+	private void showInstalledMessage(String gameVersion, String howToPlay, Path folder) {
 		String html = String.format(Locale.ENGLISH,
-				"<html><body style=\"%s\">Fiber %s for Minecraft %s has been installed.<br>"
-						+ "Select the <b>%s</b> profile in the Minecraft Launcher to play.<br><br>"
-						+ "Many mods also need <a href=\"%s\">Fabric API</a> in your <a href=\"fiber://mods\">mods folder</a>.</body></html>",
-				editorStyle(), files.loaderVersion(), gameVersion, ClientInstall.profileName(gameVersion), FABRIC_API_URL);
+				"<html><body style=\"%s\">Fiber %s for Minecraft %s has been installed.<br>%s<br><br>"
+						+ "Many mods also need <a href=\"%s\">Fabric API</a>. <a href=\"fiber://folder\">Open folder</a></body></html>",
+				editorStyle(), files.loaderVersion(), gameVersion, howToPlay, FABRIC_API_URL);
 		JEditorPane pane = new JEditorPane("text/html", html);
 		pane.setEditable(false);
 		pane.setOpaque(false);
@@ -282,8 +347,9 @@ public final class InstallerWindow extends JFrame implements InstallerProgress {
 			if (e.getEventType() != HyperlinkEvent.EventType.ACTIVATED) return;
 
 			try {
-				if ("fiber://mods".equals(e.getDescription())) {
-					Desktop.getDesktop().open(modsDir.toFile());
+				if ("fiber://folder".equals(e.getDescription())) {
+					java.nio.file.Files.createDirectories(folder);
+					Desktop.getDesktop().open(folder.toFile());
 				} else {
 					Desktop.getDesktop().browse(new URI(e.getDescription()));
 				}

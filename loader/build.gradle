@@ -32,12 +32,10 @@ allprojects {
 	apply plugin: 'checkstyle'
 	apply plugin: "com.diffplug.spotless"
 
-	// Fiber: the artifact version is Fiber's own version; the upstream Fabric Loader
-	// version is still reported by the "fabricloader" mod (see processResources).
+	// Fiber: versioned exactly like the upstream Fabric Loader it is built from.
 	def constantsSource = rootProject.file("src/main/java/net/fabricmc/loader/impl/FabricLoaderImpl.java").text
 	ext.fabricVersion = (constantsSource =~ /\s+VERSION\s*=\s*"(.*)";/)[0][1]
-	def fiberSource = rootProject.file("src/main/java/dev/fiber/loader/Fiber.java").text
-	version = (fiberSource =~ /\s+VERSION\s*=\s*"(.*)";/)[0][1] + (ENV.GITHUB_ACTIONS ? "" : "+local")
+	version = ext.fabricVersion + (ENV.FIBER_RELEASE || ENV.GITHUB_ACTIONS ? "" : "+local")
 
 	repositories {
 		maven {

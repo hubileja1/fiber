@@ -26,7 +26,8 @@ MATRIX = [
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--java21", default=shutil.which("java"))
-    jdk25 = sorted(glob.glob(str(ROOT / ".tools" / "jdk-25*" / "bin" / "java*")))
+    jdk25 = [p for p in sorted(glob.glob(str(ROOT / ".tools" / "jdk-25*" / "bin" / "*")))
+             if Path(p).name in ("java", "java.exe")]
     ap.add_argument("--java25", default=jdk25[0] if jdk25 else None)
     args = ap.parse_args()
 

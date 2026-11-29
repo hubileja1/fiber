@@ -35,6 +35,8 @@ cd loader && ./gradlew build                 # loader jar + unit tests (spotless
 cd installer && ./gradlew build              # installer jar + .exe (build/launch4j) + tests; needs the loader jar
 cd installer && ./gradlew previewWindow      # render the window to build/preview/installer-window.png
 python -I tools/build_intermediary.py        # regenerate the embedded intermediary bundle (rarely needed)
+python -I tools/sync_upstream.py --check     # is there a newer Fabric Loader? (exit 3 = yes)
+python -I tools/sync_upstream.py             # merge it on a branch, build, run all tests
 python -I tools/gen_icons.py                 # regenerate icons after changing branding/
 python -I tests/server-smoke/run_all.py      # headless servers: 1.21.4, 26.3 (+Fabric API, Lithium), 26.4-pre-2
 python -I tests/server-smoke/smoke.py --mc <ver> --java <java> --mods fabric-api,lithium
@@ -50,10 +52,16 @@ python -I tests/server-smoke/smoke.py --mc <ver> --java <java> --mods fabric-api
 - Upstream unit tests and Fiber tests share one JVM: `FabricLauncherBase`
   allows a single `setLauncher`, reset it via reflection in Fiber tests.
 
+## Versioning
+- Fiber's version IS the upstream Fabric Loader version (`Fiber.VERSION =
+  FabricLoaderImpl.VERSION`, read by both Gradle builds). Local builds get
+  `+local`; set `FIBER_RELEASE=1` for release artifacts.
+- Follow upstream with `tools/sync_upstream.py` (git subtree pull of `loader/`);
+  `.github/workflows/upstream-sync.yml` runs it daily and opens a PR.
+
 ## Identity (stage 1)
 - `dev.fiber.loader.Fiber`: name, version, builtin `fiber` mod.
-- `fabricloader` mod = loader's `fabric.mod.json`, version = upstream
-  (`FabricLoaderImpl.VERSION`), name "Fiber Loader". Jar = `fiber-loader-<fiber version>.jar`.
+- `fabricloader` mod = loader's `fabric.mod.json`, name "Fiber Loader". Jar = `fiber-loader-<version>.jar`.
 - `FiberProperties`: `fiber.*` system properties alias `fabric.*`.
 - Kept for compatibility: `Knot/Fabric` mixin service name, config file names
   (`fabric_loader_dependencies.json`, `fabric-server-launcher.properties`),
@@ -75,5 +83,16 @@ python -I tests/server-smoke/smoke.py --mc <ver> --java <java> --mods fabric-api
   with `downloads.artifact.url = ""` (launcher must not download them).
 - Profile: key `fiber-loader-<mc>`, name "Fiber <mc>", icon = data URI of
   branding/generated/icon-128.png, re-applied on every install.
-- .exe: Launch4j (`build/launch4j`), Fiber icon, asInvoker manifest, English
-  "Java not found" message pointing to Adoptium.
+- Targets (`InstallTarget`): official launcher (profile), Prism Launcher and
+  MultiMC (`MultiMcInstance`: OneSix instance, component uid
+  `net.fabricmc.fabric-loader` named "Fiber Loader" so they treat it as a Fabric
+  instance, all jars local via `"MMC-hint": "local"`, icon key `fiber`), any
+  `.minecraft/versions` launcher (folder), importable instance `.zip`.
+  Prism format checked against Prism's source (Library.cpp, OneSixVersionFormat.cpp,
+  Component.cpp KNOWN_MODLOADERS).
+- .exe (`build/libs/fiber-installer-<v>.exe`) = `src/bootstrap/Bootstrap.cs`
+  (compiled with .NET Framework 4 csc.exe, Fiber icon, asInvoker manifest) + the
+  shadow jar appended; runs `javaw -jar <exe>`. Java search: JAVA_HOME, registry,
+  PATH, Minecraft Launcher runtimes (any java-runtime-*), Prism's Java, common
+  folders. Debug: FIBER_BOOTSTRAP_LOG=1, FIBER_BOOTSTRAP_SOURCES=minecraft,...
+  Launch4j was dropped: its 260-char JRE path limit fits only one launcher runtime.

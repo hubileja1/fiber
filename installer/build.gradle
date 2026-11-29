@@ -8,17 +8,16 @@ plugins {
 	id "checkstyle"
 	id "com.gradleup.shadow" version "9.2.2"
 	id "com.diffplug.spotless" version "8.0.0"
-	id "edu.sc.seis.launch4j" version "4.0.0"
 }
 
-// Fiber: the installer is versioned with the loader it embeds.
+// Fiber: the installer is versioned with the loader it embeds, which follows Fabric Loader.
 def loaderDir = file("../loader")
-def fiberSource = new File(loaderDir, "src/main/java/dev/fiber/loader/Fiber.java").text
-def fiberVersion = (fiberSource =~ /\s+VERSION\s*=\s*"(.*)";/)[0][1]
+def upstreamSource = new File(loaderDir, "src/main/java/net/fabricmc/loader/impl/FabricLoaderImpl.java").text
+def fiberVersion = (upstreamSource =~ /\s+VERSION\s*=\s*"(.*)";/)[0][1]
 def ENV = System.getenv()
 
 group = 'dev.fiber'
-version = fiberVersion + (ENV.GITHUB_ACTIONS ? "" : "+local")
+version = fiberVersion + (ENV.FIBER_RELEASE || ENV.GITHUB_ACTIONS ? "" : "+local")
 
 repositories {
 	maven {
@@ -178,24 +177,73 @@ shadowJar {
 	from("LICENSE")
 }
 
-launch4j {
-	mainClassName = 'dev.fiber.installer.Main'
-	setJarTask(project.tasks.shadowJar)
-	outfile = "fiber-installer-${project.version}.exe"
-	icon = file("../branding/generated/fiber.ico").absolutePath
-	headerType = 'gui'
-	manifest = file("src/launch4j/fiber-installer.manifest").absolutePath
-	jreMinVersion = '1.8.0'
-	downloadUrl = 'https://adoptium.net/temurin/releases/'
-	messagesJreNotFoundError = 'Fiber Installer needs Java 8 or newer, which was not found on this computer.\n\nClick OK to open the download page for Java (Eclipse Temurin), install it and run the installer again.'
-	messagesJreVersionError = 'Fiber Installer needs Java 8 or newer. Click OK to open the download page.'
-	productName = 'Fiber Installer'
-	internalName = 'fiber-installer'
-	fileDescription = 'Fiber Installer'
-	copyright = 'The Fiber contributors. Apache License 2.0.'
-	companyName = 'The Fiber contributors'
-	textVersion = project.version
-	version = fiberVersion + '.0'
+// ---------------------------------------------------------------------------
+// Windows .exe: a small C# launcher (src/bootstrap) with the installer jar appended.
+// The launcher finds Java (incl. the Minecraft Launcher's own runtime) and runs
+// "javaw -jar <exe>". Compiled with csc.exe from .NET Framework 4, part of Windows.
+// ---------------------------------------------------------------------------
+
+def bootstrapDir = layout.buildDirectory.dir("bootstrap")
+def cscPath = new File(System.getenv("WINDIR") ?: "C:/Windows", "Microsoft.NET/Framework64/v4.0.30319/csc.exe")
+
+tasks.register('bootstrapInfo') {
+	def out = bootstrapDir.map { it.file("AssemblyInfo.cs") }
+	inputs.property("version", project.version)
+	outputs.file(out)
+
+	doLast {
+		def numeric = (fiberVersion =~ /^(\d+)\.(\d+)\.(\d+)/)[0]
+		def fileVersion = "${numeric[1]}.${numeric[2]}.${numeric[3]}.0"
+		out.get().asFile.text = """using System.Reflection;
+[assembly: AssemblyTitle("Fiber Installer")]
+[assembly: AssemblyProduct("Fiber Installer")]
+[assembly: AssemblyDescription("Fiber Installer")]
+[assembly: AssemblyCompany("The Fiber contributors")]
+[assembly: AssemblyCopyright("The Fiber contributors. Apache License 2.0.")]
+[assembly: AssemblyVersion("${fileVersion}")]
+[assembly: AssemblyFileVersion("${fileVersion}")]
+[assembly: AssemblyInformationalVersion("${project.version}")]
+"""
+	}
+}
+
+tasks.register('compileBootstrap', Exec) {
+	dependsOn bootstrapInfo
+	onlyIf { cscPath.exists() }
+	def source = file("src/bootstrap/Bootstrap.cs")
+	def manifestFile = file("src/bootstrap/fiber-installer.manifest")
+	def iconFile = file("../branding/generated/fiber.ico")
+	def out = bootstrapDir.map { it.file("bootstrap.exe") }
+	inputs.files(source, manifestFile, iconFile)
+	outputs.file(out)
+
+	executable cscPath
+	args "/nologo", "/target:winexe", "/platform:anycpu", "/optimize+",
+			"/r:System.Windows.Forms.dll", "/r:System.Core.dll",
+			"/win32icon:${iconFile}", "/win32manifest:${manifestFile}",
+			"/out:${out.get().asFile}", source, bootstrapDir.get().file("AssemblyInfo.cs").asFile
+}
+
+tasks.register('createExe') {
+	description = "Builds build/libs/fiber-installer-<version>.exe (Windows launcher + installer jar)"
+	dependsOn compileBootstrap, shadowJar
+	def stub = bootstrapDir.map { it.file("bootstrap.exe") }
+	def jar = shadowJar.archiveFile
+	def exe = layout.buildDirectory.file("libs/fiber-installer-${project.version}.exe")
+	inputs.files(stub, jar)
+	outputs.file(exe)
+
+	doLast {
+		if (!stub.get().asFile.exists()) {
+			logger.warn("csc.exe not found: skipping the Windows .exe (build on Windows to create it)")
+			return
+		}
+
+		exe.get().asFile.withOutputStream { os ->
+			os << stub.get().asFile.bytes
+			os << jar.get().asFile.bytes
+		}
+	}
 }
 
 build.dependsOn createExe
