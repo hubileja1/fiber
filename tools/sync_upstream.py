@@ -125,6 +125,8 @@ def main() -> int:
     run(["git", "commit", "-am", f"NOTICE: Fabric Loader {target}"])
 
     try:
+        gradle("game", "collectVariants")   # fiber-ui is versioned with the loader and nested into it
+        run([sys.executable, "-I", str(ROOT / "tools" / "check_mixins.py")])
         gradle("loader", "build")
         gradle("installer", "build")
         if not args.skip_smoke:

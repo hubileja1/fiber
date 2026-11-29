@@ -1,0 +1,59 @@
+pluginManagement {
+	repositories {
+		maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+		gradlePluginPortal()
+	}
+}
+
+rootProject.name = 'fiber-game'
+
+/*
+ * Fiber's in-game UI ("fiber-ui") is built once per Minecraft API generation.
+ * Each variant compiles shared code (common/) plus version layers (mc/<layer>/) against
+ * one Minecraft version, and is additionally compiled against every other version listed
+ * in 'check', so its 'minecraft' range only contains versions the code was checked on.
+ * On any other version the loader skips fiber-ui; mods still load normally.
+ *
+ * Fabric normalizes Minecraft versions: snapshots and pre-releases sort before the
+ * release ("26.4-pre.2" < "26.4"), lexically by their label (alpha < pre < rc < snapshot).
+ */
+def variants = [
+	[name: 'mc1214',  mc: '1.21.4',     check: [],                           range: '"1.21.4"',
+	 layers: ['render121', 'gfx1214', 'tex1214', 'screens121'], java: 21],
+	[name: 'mc1215',  mc: '1.21.5',     check: [],                           range: '"1.21.5"',
+	 layers: ['render121', 'gfx1214', 'tex1215', 'screens121'], java: 21],
+	[name: 'mc1216',  mc: '1.21.6',     check: ['1.21.7', '1.21.8'],          range: '["1.21.6", "1.21.7", "1.21.8"]',
+	 layers: ['render121', 'gfx1216', 'tex1215', 'screens121'], java: 21],
+	[name: 'mc1219',  mc: '1.21.9',     check: ['1.21.10'],                   range: '["1.21.9", "1.21.10"]',
+	 layers: ['render121', 'gfx1216', 'tex1215', 'screens121'], java: 21],
+	[name: 'mc12111', mc: '1.21.11',    check: [],                           range: '"1.21.11"',
+	 layers: ['render121', 'gfx12111', 'tex12111', 'screens121'], java: 21],
+	[name: 'mc261',   mc: '26.1',       check: ['26.1.1', '26.1.2'],          range: '["26.1", "26.1.1", "26.1.2"]',
+	 layers: ['render26', 'gfx26', 'tex12111', 'screens121'], java: 25],
+	// 26.2 moved screen management from Minecraft to Gui.
+	[name: 'mc262',   mc: '26.2',       check: [],                           range: '"26.2"',
+	 layers: ['render26', 'gfx26', 'tex12111', 'screens262'], java: 25],
+	[name: 'mc263',   mc: '26.3',       check: [],                           range: '">=26.3 <26.4-alpha"',
+	 layers: ['render26', 'gfx26', 'tex12111', 'screens262'], java: 25],
+	// Experimental: built against a pre-release whose API may still change before 26.4.
+	[name: 'mc264',   mc: '26.4-pre-2', check: [],                           range: '[">=26.4-pre.2 <26.4-snapshot", ">=26.4-rc <26.5-alpha"]',
+	 layers: ['render264', 'gfx264', 'tex264', 'screens262'], java: 25],
+]
+
+gradle.ext.fiberVariants = variants
+
+variants.eachWithIndex { v, i ->
+	v.index = i + 1
+	include v.name
+	def dir = file("build/variants/${v.name}")
+	dir.mkdirs()
+	project(":${v.name}").projectDir = dir
+
+	v.check.each { c ->
+		def checkName = "${v.name}-check-${c.replace('.', '_').replace('-', '_')}"
+		include checkName
+		def checkDir = file("build/variants/${checkName}")
+		checkDir.mkdirs()
+		project(":${checkName}").projectDir = checkDir
+	}
+}

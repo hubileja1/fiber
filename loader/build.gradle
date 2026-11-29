@@ -221,8 +221,19 @@ tasks.register('fatJar', ShadowJar) {
 	inputs.files(project.configurations.development)
 	def devFiles = project.configurations.development.files
 
+	// Fiber: nest the in-game UI (one jar per Minecraft API generation, built by ../game).
+	// The loader picks the variant whose "minecraft" range matches; none on other versions.
+	def fiberUiDir = rootProject.file("../game/build/fiber-ui")
+	inputs.files(project.fileTree(fiberUiDir) { include "*.jar" })
+
 	doLast {
-		JarNester.nestJars(devFiles, archiveFile.get().asFile, LoggerFactory.getLogger("JiJ"))
+		def fiberUi = fiberUiDir.listFiles({ f -> f.name.endsWith(".jar") } as FileFilter) ?: new File[0]
+
+		if (fiberUi.length == 0) {
+			logger.warn("Fiber UI jars not found in ${fiberUiDir}: building without the loading screen and mod list. Run: cd game && ./gradlew collectVariants")
+		}
+
+		JarNester.nestJars(devFiles + (fiberUi as List), archiveFile.get().asFile, LoggerFactory.getLogger("JiJ"))
 	}
 
 	outputs.upToDateWhen { false }

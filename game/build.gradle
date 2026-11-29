@@ -1,0 +1,102 @@
+import groovy.json.JsonOutput
+
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+}
+
+// Fiber's version follows the upstream Fabric Loader it is built from.
+def upstreamSource = file("../loader/src/main/java/net/fabricmc/loader/impl/FabricLoaderImpl.java").text
+def fiberVersion = (upstreamSource =~ /\s+VERSION\s*=\s*"(.*)";/)[0][1]
+def variants = gradle.ext.fiberVariants
+
+def variantFor = { String projectName ->
+	variants.find { projectName == it.name || projectName.startsWith(it.name + '-check-') }
+}
+
+subprojects { p ->
+	def v = variantFor(p.name)
+	def isCheck = p.name.contains('-check-')
+	def mc = isCheck ? v.check.find { p.name.endsWith(it.replace('.', '_').replace('-', '_')) } : v.mc
+	def obfuscated = mc.startsWith('1.')
+
+	apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+	group = 'dev.fiber'
+	version = "${fiberVersion}.${v.index}"
+	base.archivesName = "fiber-ui-${v.name}"
+
+	dependencies {
+		minecraft "com.mojang:minecraft:${mc}"
+
+		if (obfuscated) {
+			mappings loom.officialMojangMappings()
+			modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+		} else {
+			implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+		}
+	}
+
+	def root = rootProject.projectDir
+	sourceSets.main.java.srcDirs = [new File(root, 'common/src/main/java'), new File(root, 'mc/base/java')] +
+			v.layers.collect { new File(root, "mc/${it}/java") }
+	sourceSets.main.resources.srcDirs = [new File(root, 'common/src/main/resources')]
+
+	tasks.withType(JavaCompile).configureEach {
+		it.options.encoding = 'UTF-8'
+		it.options.release = v.java
+	}
+
+	def generated = layout.buildDirectory.dir('generated/fiber-ui')
+	def generateMetadata = tasks.register('generateFiberUiMetadata') {
+		inputs.property('version', p.version)
+		inputs.property('range', v.range)
+		outputs.dir(generated)
+
+		doLast {
+			def dir = generated.get().asFile
+			dir.mkdirs()
+			new File(dir, 'fabric.mod.json').text = """{
+  "schemaVersion": 1,
+  "id": "fiber-ui",
+  "version": "${p.version}",
+  "name": "Fiber UI",
+  "description": "Fiber's loading screen and mod list (${v.name}).",
+  "license": "Apache-2.0",
+  "icon": "assets/fiber/ui/logo-128.png",
+  "environment": "client",
+  "mixins": ["fiber-ui.mixins.json"],
+  "depends": {
+    "minecraft": ${v.range}
+  }
+}
+"""
+			new File(dir, 'fiber-ui.mixins.json').text = JsonOutput.prettyPrint(JsonOutput.toJson([
+					required          : true,
+					minVersion        : '0.8',
+					package           : 'dev.fiber.client.mixin',
+					compatibilityLevel: v.java >= 25 ? 'JAVA_25' : 'JAVA_21',
+					client            : ['LoadingOverlayAccessor', 'LoadingOverlayMixin', 'ScreenHookMixin'],
+					injectors         : [defaultRequire: 1],
+			]))
+		}
+	}
+
+	sourceSets.main.resources.srcDir(generated)
+	tasks.named('processResources') { dependsOn generateMetadata }
+}
+
+/** Collects the variant jars (not the check builds) into build/fiber-ui/ for the loader to nest. */
+tasks.register('collectVariants', Copy) {
+	group = 'build'
+	description = "Builds every fiber-ui variant, compiles it against its extra versions, and collects the jars."
+
+	variants.each { v ->
+		def p = project(":${v.name}")
+		def jarTask = v.mc.startsWith('1.') ? 'remapJar' : 'jar'
+		from(p.tasks.named(jarTask))
+		v.check.each { c -> dependsOn(":${v.name}-check-${c.replace('.', '_').replace('-', '_')}:compileJava") }
+	}
+
+	into layout.buildDirectory.dir('fiber-ui')
+}

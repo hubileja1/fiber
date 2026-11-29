@@ -31,7 +31,9 @@ Fiber is a fork of Fabric Loader + Fabric Installer for Minecraft Java
 
 ## Build & test
 ```
-cd loader && ./gradlew build                 # loader jar + unit tests (spotless, checkstyle)
+cd game && ./gradlew collectVariants         # fiber-ui (loading screen, mod list): 9 variants -> game/build/fiber-ui
+python -I tools/check_mixins.py              # every Mixin target exists in every claimed MC version
+cd loader && ./gradlew build                 # loader jar (nests game/build/fiber-ui/*.jar) + unit tests
 cd installer && ./gradlew build              # installer jar + .exe (build/launch4j) + tests; needs the loader jar
 cd installer && ./gradlew previewWindow      # render the window to build/preview/installer-window.png
 python -I tools/build_intermediary.py        # regenerate the embedded intermediary bundle (rarely needed)
@@ -40,6 +42,8 @@ python -I tools/sync_upstream.py             # merge it on a branch, build, run 
 python -I tools/gen_icons.py                 # regenerate icons after changing branding/
 python -I tests/server-smoke/run_all.py      # headless servers: 1.21.4, 26.3 (+Fabric API, Lithium), 26.4-pre-2
 python -I tests/server-smoke/smoke.py --mc <ver> --java <java> --mods fabric-api,lithium
+python -I tests/client-smoke/client.py --mc 1.21.4 --java <java>   # real client, screenshots in tests/client-smoke/work
+python -I tools/api_probe.py [class ...]     # diff Minecraft API members across versions (Loom jars)
 ```
 - Each subproject (`loader/`, `installer/`) keeps its own upstream Gradle
   wrapper; there is no root build.
@@ -117,3 +121,24 @@ python -I tests/server-smoke/smoke.py --mc <ver> --java <java> --mods fabric-api
 - `tests/server-smoke/smoke.py --crash-test` builds `fibercrashtest` (crashmod.py,
   Mixin into MinecraftServer.tickServer; 1.21.4 uses intermediary `method_3748`) and
   checks the real crash report. run_all.py includes it for 1.21.4 and 26.3.
+
+## In-game UI: fiber-ui (stage 4)
+- `game/`: Loom 1.19 multi-project; `settings.gradle` lists the variants: build MC
+  version, extra `check` versions (compiled too), `minecraft` range, source layers.
+  Shared code without Minecraft classes: `game/common` (draws through `Gfx`, loads
+  images through `Tex.Loader`). Per-API-generation layers: `game/mc/<layer>`.
+- 1.21.x variants use `fabric-loom-remap` + Mojang mappings (Loom remaps Mixin
+  annotations itself, no refmap); 26.x use `fabric-loom` (no mappings).
+- API breaks found with tools/api_probe.py: 1.21.5 DynamicTexture ctor, 1.21.6
+  RenderPipeline/pose, 1.21.9 input events, 1.21.11 Identifier + net.minecraft.util.Util,
+  26.1 GuiGraphicsExtractor/extractRenderState, 26.2 screens moved to Gui.setScreen,
+  26.3 renderpearl package, 26.4 TextureProvider + GuiPipeline + no-arg extractRenderState.
+- Ranges list only checked versions (26.3 also its patches; 26.4 = experimental, from
+  pre-2, excluding snapshots). Elsewhere the loader skips fiber-ui; mods still load.
+- Loading screen: drawn over vanilla LoadingOverlay at TAIL (vanilla logic must keep
+  running: it finishes the reload). Vanilla visuals neutralised: brand background
+  redirected, progress bar cancelled, Mojang logo texture replaced by a transparent one.
+  Fade uses the game clock (`Util.getMillis`, GLFW based) - never System.nanoTime.
+  Text comes from Space Grotesk bitmap atlases (fonts aren't loaded yet), images are
+  drawn 1:1 in pixel space (`tools/gen_ui_assets.py`).
+- `-Dfiber.uiTest=1` (tests only): logs overlay state, quits after the title screen.
