@@ -27,7 +27,9 @@ GAME = ROOT / "game"
 spec = importlib.util.spec_from_file_location("api_probe", ROOT / "tools" / "api_probe.py")
 probe = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(probe)
-JAVAP = glob.glob(str(ROOT / ".tools" / "jdk-25*" / "bin" / "javap*"))[0]
+_local = glob.glob(str(ROOT / ".tools" / "jdk-25*" / "bin" / "javap*"))
+# .tools/jdk-25 locally; JAVA_HOME (JDK 25, needed to read 26.x classes) in CI
+JAVAP = _local[0] if _local else str(Path(os.environ["JAVA_HOME"]) / "bin" / ("javap.exe" if os.name == "nt" else "javap"))
 
 
 def variants() -> list[dict]:

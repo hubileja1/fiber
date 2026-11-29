@@ -66,7 +66,8 @@ def members(javap: str, version: str, cls: str) -> set[str]:
 
 
 def main() -> None:
-    javap = glob.glob(str(ROOT / ".tools" / "jdk-25*" / "bin" / "javap*"))[0]
+    local = glob.glob(str(ROOT / ".tools" / "jdk-25*" / "bin" / "javap*"))
+    javap = local[0] if local else str(Path(os.environ["JAVA_HOME"]) / "bin" / "javap")
     classes = sys.argv[1:] or CLASSES
     for v in VERSIONS:
         if not jars(v):

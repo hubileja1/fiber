@@ -1,0 +1,65 @@
+# Builds Fiber from source and publishes a GitHub release when a tag "v<version>" is pushed.
+# The version must match the upstream Fabric Loader version in loader/ (Fiber 0.20.1 = Fabric Loader 0.20.1).
+# Runs on Windows: the installer's .exe launcher is compiled with the .NET Framework C# compiler.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      FIBER_RELEASE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            21
+            25
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check that the tag matches the loader version
+        run: |
+          version=$(sed -n 's/.*public static final String VERSION = "\(.*\)";/\1/p' loader/src/main/java/net/fabricmc/loader/impl/FabricLoaderImpl.java)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+
+      - name: Build the in-game UI (all Minecraft variants)
+        run: cd game && ./gradlew collectVariants --no-daemon --console=plain
+
+      - name: Check Mixin targets against every supported Minecraft version
+        run: pip install pillow >/dev/null && python -I tools/check_mixins.py
+
+      - name: Build the loader (with unit tests)
+        run: cd loader && ./gradlew build --no-daemon --console=plain
+
+      - name: Build the installer (with tests)
+        run: cd installer && ./gradlew build --no-daemon --console=plain
+
+      - name: Collect release files
+        run: |
+          mkdir dist
+          cp "installer/build/libs/fiber-installer-$VERSION.exe" "installer/build/libs/fiber-installer-$VERSION.jar" \
+             "loader/build/libs/fiber-loader-$VERSION.jar" dist/
+          (cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          sed "s/@VERSION@/$VERSION/g" .github/release-notes.md > dist-notes.md
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Fiber $VERSION" --notes-file dist-notes.md
