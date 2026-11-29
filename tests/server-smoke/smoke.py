@@ -105,6 +105,8 @@ def main() -> int:
     ap.add_argument("--loader", default=None)
     ap.add_argument("--timeout", type=int, default=600)
     ap.add_argument("--quiet", action="store_true", help="do not echo the server log")
+    ap.add_argument("--crash-test", action="store_true",
+                    help="add a mod whose Mixin crashes the server; check Fiber's analysis names it in the crash report")
     args = ap.parse_args()
 
     loader_jar = Path(args.loader) if args.loader else Path(sorted(
@@ -125,6 +127,12 @@ def main() -> int:
         url, name, sha1 = modrinth_file(slug, args.mc)
         shutil.copy(download(url, CACHE / "mods" / args.mc / name, sha1), work / "mods" / name)
         print(f"[smoke] mod {slug}: {name}")
+    if args.crash_test:
+        crashmod = load_crashmod()
+        javac = Path(args.java).with_name("javac.exe" if args.java.lower().endswith(".exe") else "javac")
+        mixin_jar = next(p for p in cp if "sponge-mixin" in p.name)
+        crashmod.build(args.mc, javac, mixin_jar, work / "mods" / "fibercrashtest.jar")
+        print("[smoke] added crash test mod")
     if "fabric-api" in args.mods:
         expected.add("fabric-api")
     if "lithium" in args.mods:
@@ -154,7 +162,13 @@ def main() -> int:
             done.set()
 
     threading.Thread(target=pump, daemon=True).start()
-    done.wait(args.timeout)
+    if args.crash_test:
+        try:
+            proc.wait(args.timeout)  # the server crashes and stops by itself
+        except subprocess.TimeoutExpired:
+            pass
+    else:
+        done.wait(args.timeout)
     boot_seconds = time.time() - start
     if proc.poll() is None:
         proc.stdin.write("stop\n")
@@ -166,6 +180,8 @@ def main() -> int:
 
     log = "".join(lines)
     (work / "smoke.log").write_text(log, encoding="utf-8")
+    if args.crash_test:
+        return check_crash_report(work)
     failures = []
     if "with Fiber " not in log:
         failures.append("loader banner 'Loading Minecraft ... with Fiber' missing")
@@ -178,6 +194,11 @@ def main() -> int:
                    "Encountered an unexpected exception", "Could not execute entrypoint"):
         if marker in log:
             failures.append(f"log contains '{marker}'")
+    if "Fiber startup profile:" not in log:
+        failures.append("startup profile summary missing from the log")
+    for mod_id in ("fabric-api", "lithium"):
+        if mod_id in expected and not any(mod_id in l for l in log.split("Fiber startup profile:", 1)[-1].splitlines()[:80]):
+            failures.append(f"startup profile does not list '{mod_id}'")
     if "FabricLoader/" in log:
         failures.append("log still uses the 'FabricLoader' logger name")
 
@@ -186,6 +207,42 @@ def main() -> int:
         print("[smoke] FAILED:\n  - " + "\n  - ".join(failures))
         return 1
     print(f"[smoke] PASSED: Minecraft {args.mc} with {', '.join(sorted(expected))}")
+    return 0
+
+
+def load_crashmod():
+    # loaded by path: -I keeps this script's folder off sys.path
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("crashmod", HERE / "crashmod.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def check_crash_report(work: Path) -> int:
+    reports_dir = work / "crash-reports"
+    reports = sorted(reports_dir.glob("*.txt")) if reports_dir.is_dir() else []
+    if not reports:
+        print("[smoke] FAILED: no crash report was written")
+        return 1
+    text = reports[-1].read_text(encoding="utf-8", errors="replace")
+    head = "\n".join(text.splitlines()[:12])
+    print(f"[smoke] top of {reports[-1].name}:")
+    for line in head.splitlines():
+        print("  | " + line)
+    failures = []
+    if not text.startswith("---- Minecraft Crash Report ----"):
+        failures.append("report does not start with the Minecraft header")
+    if "---- Fiber crash analysis ----" not in head:
+        failures.append("Fiber's analysis is not at the top of the report")
+    if "Likely cause: Fiber Crash Test (fibercrashtest) 1.0.0" not in head:
+        failures.append("the analysis does not name fibercrashtest as the likely cause")
+    if "intentional crash from a mixin" not in text:
+        failures.append("the crash report is not about the test crash")
+    if failures:
+        print("[smoke] FAILED:\n  - " + "\n  - ".join(failures))
+        return 1
+    print("[smoke] PASSED: the crash report names fibercrashtest as the likely cause")
     return 0
 
 

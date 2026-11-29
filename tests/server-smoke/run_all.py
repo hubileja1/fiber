@@ -16,10 +16,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 
 MATRIX = [
-    # (Minecraft version, mods, needs Java 25)
-    ("1.21.4", "fabric-api,lithium", False),
-    ("26.3", "fabric-api,lithium", True),
-    ("26.4-pre-2", "", True),  # newest pre-release: no mod builds published yet
+    # (Minecraft version, mods, needs Java 25, extra smoke.py arguments)
+    ("1.21.4", "fabric-api,lithium", False, []),
+    ("26.3", "fabric-api,lithium", True, []),
+    ("26.4-pre-2", "", True, []),  # newest pre-release: no mod builds published yet
+    # crash analysis end to end: a Mixin crashes the server, the report must name its mod
+    ("1.21.4", "", False, ["--crash-test"]),
+    ("26.3", "", True, ["--crash-test"]),
 ]
 
 
@@ -32,18 +35,19 @@ def main() -> int:
     args = ap.parse_args()
 
     results = []
-    for mc, mods, j25 in MATRIX:
+    for mc, mods, j25, extra in MATRIX:
+        label = mc + (" crash" if extra else "")
         java = args.java25 if j25 else args.java21
         if not java:
-            results.append((mc, "SKIPPED (no suitable Java)"))
+            results.append((label, "SKIPPED (no suitable Java)"))
             continue
         code = subprocess.call([sys.executable, "-I", str(HERE / "smoke.py"), "--mc", mc, "--java", str(Path(java).resolve()),
-                                "--mods", mods, "--quiet", "--timeout", "300"])
-        results.append((mc, "PASSED" if code == 0 else "FAILED"))
+                                "--mods", mods, "--quiet", "--timeout", "300", *extra])
+        results.append((label, "PASSED" if code == 0 else "FAILED"))
 
     print("\n[smoke] Summary")
     for mc, status in results:
-        print(f"  {mc:<12} {status}")
+        print(f"  {mc:<18} {status}")
     return 0 if all(s == "PASSED" for _, s in results) else 1
 
 

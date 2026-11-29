@@ -242,6 +242,7 @@ public final class FabricLoaderImpl extends net.fabricmc.loader.FabricLoader {
 
 		dumpModList(modCandidates);
 		dumpNonFabricMods(discoverer.getNonFabricMods());
+		dev.fiber.loader.diagnostics.ModWarnings.check(modCandidates, getEnvironmentType(), configDir); // Fiber
 
 		Path cacheDir = gameDir.resolve(CACHE_DIR_NAME);
 		Path outputdir = cacheDir.resolve(PROCESSED_MODS_DIR_NAME);
@@ -401,6 +402,7 @@ public final class FabricLoaderImpl extends net.fabricmc.loader.FabricLoader {
 	public <T> void invokeEntrypoints(String key, Class<T> type, Consumer<? super T> invoker) {
 		if (!hasEntrypoints(key)) {
 			Log.debug(LogCategory.ENTRYPOINT, "No subscribers for entrypoint '%s'", key);
+			dev.fiber.loader.diagnostics.StartupProfiler.stageFinished(key); // Fiber: the summary still has to be logged
 			return;
 		}
 
@@ -410,6 +412,8 @@ public final class FabricLoaderImpl extends net.fabricmc.loader.FabricLoader {
 		Log.debug(LogCategory.ENTRYPOINT, "Iterating over entrypoint '%s'", key);
 
 		for (EntrypointContainer<T> container : entrypoints) {
+			long start = System.nanoTime(); // Fiber: startup profiler
+
 			try {
 				invoker.accept(container.getEntrypoint());
 			} catch (Throwable t) {
@@ -418,8 +422,12 @@ public final class FabricLoaderImpl extends net.fabricmc.loader.FabricLoader {
 						exc -> new RuntimeException(String.format("Could not execute entrypoint stage '%s' due to errors, provided by '%s' at '%s'!",
 								key, container.getProvider().getMetadata().getId(), container.getDefinition()),
 								exc));
+			} finally {
+				dev.fiber.loader.diagnostics.StartupProfiler.recordEntrypoint(key, container.getProvider().getMetadata().getId(), System.nanoTime() - start); // Fiber
 			}
 		}
+
+		dev.fiber.loader.diagnostics.StartupProfiler.stageFinished(key); // Fiber
 
 		if (exception != null) {
 			throw exception;

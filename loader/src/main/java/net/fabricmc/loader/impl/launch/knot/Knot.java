@@ -140,15 +140,24 @@ public final class Knot extends FabricLauncherBase {
 		FabricLoaderImpl loader = FabricLoaderImpl.INSTANCE;
 		loader.setGameProvider(provider);
 		provider.initialize(this);
+		long phaseStart = System.nanoTime(); // Fiber: startup profiler
 		loader.load();
+		dev.fiber.loader.diagnostics.StartupProfiler.recordPhase("Mod discovery and resolution", System.nanoTime() - phaseStart); // Fiber
 		loader.freeze();
+		dev.fiber.loader.crash.CrashReportAnnotator.install(loader.getGameDir()); // Fiber: crash report analysis
 
 		FabricLoaderImpl.INSTANCE.loadClassTweakers();
 
+		phaseStart = System.nanoTime(); // Fiber
 		FabricMixinBootstrap.init(getEnvironmentType(), loader);
 		FabricLauncherBase.finishMixinBootstrapping();
+		dev.fiber.loader.diagnostics.StartupProfiler.recordPhase("Mixin setup", System.nanoTime() - phaseStart); // Fiber
 
 		classLoader.initializeTransformers();
+
+		if (MixinServiceKnot.getTransformer() != null) { // Fiber: per-mod Mixin timing for the startup profile
+			dev.fiber.loader.diagnostics.MixinTimingExtension.register(MixinServiceKnot.getTransformer());
+		}
 
 		provider.unlockClassPath(this);
 		unlocked = true;

@@ -121,6 +121,14 @@ public final class FabricGuiEntry {
 	}
 
 	public static void displayError(String mainText, Throwable exception, Consumer<FabricStatusTree> treeCustomiser, boolean exitAfter) {
+		// Fiber: name the most likely culprit first
+		String culprit = dev.fiber.loader.crash.CrashReportAnnotator.summaryFor(exception);
+
+		if (culprit != null) {
+			Log.error(LogCategory.GENERAL, "%s", culprit);
+			mainText = mainText + System.lineSeparator() + culprit;
+		}
+
 		boolean isCI = System.getenv("CI") != null;
 		boolean isNoGui = SystemProperties.isSet(SystemProperties.NO_GUI);
 

@@ -96,3 +96,24 @@ python -I tests/server-smoke/smoke.py --mc <ver> --java <java> --mods fabric-api
   PATH, Minecraft Launcher runtimes (any java-runtime-*), Prism's Java, common
   folders. Debug: FIBER_BOOTSTRAP_LOG=1, FIBER_BOOTSTRAP_SOURCES=minecraft,...
   Launch4j was dropped: its 260-char JRE path limit fits only one launcher runtime.
+
+## Diagnostics (stage 3)
+- `dev.fiber.loader.diagnostics.StartupProfiler`: per-mod time = entrypoints
+  (timed in `FabricLoaderImpl.invokeEntrypoints`) + Mixin application
+  (`MixinTimingExtension`, a Mixin `IExtension` registered in `Knot.init`, split
+  by the `FabricUtil.KEY_MOD_ID` decoration of each applied mixin's config) +
+  loader phases. Summary logged after the `client`/`server` stage ("Fiber startup
+  profile"). Public read API for the mod list: `dev.fiber.loader.api.StartupTimes`.
+- `ModWarnings`: soft problems (`conflicts`, unmet `recommends`) after resolution.
+  Always logged; on the client a dialog (Continue / Continue, don't warn again /
+  Quit); ignored keys in `config/fiber/ignored-warnings.txt`. Hard problems stay
+  with upstream's error window.
+- Crash analysis: `CrashAnalyzer` scores mods from Mixin config names in messages,
+  Mixin handler names (`kind$id$modid$method`), `@MixinMerged`, and class ownership;
+  never blames minecraft/java/fabricloader/fiber; Fabric API modules x0.3.
+  `CrashReportAnnotator` (JVM shutdown hook) inserts it below the header of every
+  crash report written during the run - works on all versions without patching
+  Minecraft. `FabricGuiEntry.displayError` shows the culprit line for loader errors.
+- `tests/server-smoke/smoke.py --crash-test` builds `fibercrashtest` (crashmod.py,
+  Mixin into MinecraftServer.tickServer; 1.21.4 uses intermediary `method_3748`) and
+  checks the real crash report. run_all.py includes it for 1.21.4 and 26.3.
