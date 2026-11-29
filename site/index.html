@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,139 +16,234 @@
 <meta property="og:image" content="https://hubileja1.github.io/fiber/assets/social-preview.png">
 <meta property="og:url" content="https://hubileja1.github.io/fiber/">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/SpaceGrotesk-Variable.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="nav">
-  <a class="brand" href="#top"><img src="assets/logo.png" alt="" width="28" height="28"><span>FIBER</span></a>
-  <nav>
-    <a href="#features">Features</a>
-    <a href="#install">Install</a>
-    <a href="#faq">FAQ</a>
-    <a href="https://github.com/hubileja1/fiber">GitHub</a>
-  </nav>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top" aria-label="Fiber home"><img src="assets/logo.png" alt="" width="30" height="30"><span>FIBER</span></a>
+    <button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="menu" aria-label="Menu"><span></span><span></span><span></span></button>
+    <nav id="menu">
+      <a href="#features">Features</a>
+      <a href="#gallery">Screenshots</a>
+      <a href="#install">Install</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-gh" href="https://github.com/hubileja1/fiber">GitHub</a>
+    </nav>
+  </div>
 </header>
 
-<main id="top">
-  <section class="hero">
-    <img class="hero-logo" src="assets/logo.png" alt="Fiber logo" width="168" height="168">
-    <h1>FIBER</h1>
-    <p class="tagline">A mod loader for Minecraft: Java Edition that <strong>runs Fabric mods unchanged</strong>.</p>
-    <div class="actions">
-      <a class="button primary" id="download-exe" href="https://github.com/hubileja1/fiber/releases/latest">Download for Windows</a>
-      <a class="button" id="download-jar" href="https://github.com/hubileja1/fiber/releases/latest">macOS &amp; Linux (.jar)</a>
+<main id="main">
+  <section class="hero" id="top">
+    <canvas id="fibers" aria-hidden="true"></canvas>
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <div class="hero-text">
+        <p class="eyebrow reveal">Minecraft: Java Edition · 1.21.4 – 26.x</p>
+        <h1 class="reveal" style="--d: 80ms"><span class="shine">FIBER</span></h1>
+        <p class="tagline reveal" style="--d: 160ms">The mod loader that <strong>runs Fabric mods unchanged</strong>, with a loading screen, a mod list and crash reports that point at the cause.</p>
+        <div class="actions reveal" style="--d: 240ms">
+          <a class="button primary" id="download-exe" href="https://github.com/hubileja1/fiber/releases/latest">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" /></svg>
+            Download for Windows
+          </a>
+          <a class="button ghost" id="download-jar" href="https://github.com/hubileja1/fiber/releases/latest">macOS &amp; Linux (.jar)</a>
+        </div>
+        <p class="meta reveal" style="--d: 320ms"><span class="dot" aria-hidden="true"></span><span id="version">Latest release</span> · Free and open source (Apache 2.0)</p>
+      </div>
+
+      <div class="demo reveal" style="--d: 200ms" aria-label="Animated preview of Fiber's loading screen">
+        <div class="demo-screen">
+          <img class="demo-logo" src="assets/logo.png" alt="" width="84" height="84">
+          <div class="demo-bar"><div class="demo-fill" id="demo-fill"></div></div>
+          <p class="demo-text" id="demo-text">Loading mods 0 / 53</p>
+        </div>
+        <p class="demo-caption">Fiber's loading screen, in every supported version</p>
+      </div>
     </div>
-    <p class="meta"><span id="version">Latest release</span> · Minecraft 1.21.4 – 26.x · Free and open source (Apache 2.0)</p>
+    <a class="scroll-hint" href="#stats" aria-label="Scroll down"><span></span></a>
   </section>
 
-  <section class="shots" aria-label="Screenshots">
-    <figure><img src="assets/loading-screen.png" alt="Fiber's loading screen with the progress bar and 'Loading mods 3 / 4'" loading="lazy" width="1280" height="720"><figcaption>Loading screen</figcaption></figure>
-    <figure><img src="assets/title-screen.jpg" alt="Minecraft title screen with a Mods button and 'Minecraft 1.21.4/Fiber' in the corner" loading="lazy" width="1280" height="720"><figcaption>Mods button in the menu</figcaption></figure>
-    <figure><img src="assets/mod-list.png" alt="Fiber's mod list showing Fabric API, Iris, Lithium and Sodium with their startup times" loading="lazy" width="1280" height="720"><figcaption>Mod list with startup times</figcaption></figure>
+  <section class="stats" id="stats">
+    <div class="stat reveal"><b data-count="53">0</b><span>mods in one test setup</span></div>
+    <div class="stat reveal" style="--d: 80ms"><b data-count="8" data-prefix="−" data-suffix="%">0</b><span>client start time with the class cache</span></div>
+    <div class="stat reveal" style="--d: 160ms"><b data-count="14">0</b><span>Minecraft versions checked on every build</span></div>
+    <div class="stat reveal" style="--d: 240ms"><b data-count="5">0</b><span>ways to install into your launcher</span></div>
   </section>
 
-  <section id="features">
-    <h2>What you get</h2>
+  <section id="features" class="section">
+    <header class="section-head reveal">
+      <p class="eyebrow">Features</p>
+      <h2>Everything Fabric players need, <span class="grad">plus a little more</span></h2>
+    </header>
     <div class="grid">
-      <article>
+      <article class="card reveal">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M4 12c4-8 12-8 16 0M4 12c4 8 12 8 16 0" /><circle cx="12" cy="12" r="2.5" /></svg></div>
         <h3>Your Fabric mods, unchanged</h3>
-        <p>Fiber is built on Fabric Loader and reports itself as <code>fabricloader</code>, so Fabric mods and Fabric API load as they are. Tested with Fabric API, Sodium, Iris, Lithium, FerriteCore, C2ME and more.</p>
+        <p>Built on Fabric Loader and reporting itself as <code>fabricloader</code>: Fabric mods and Fabric API load as they are. Tested with Sodium, Iris, Lithium, FerriteCore, C2ME and more.</p>
       </article>
-      <article>
+      <article class="card reveal" style="--d: 60ms">
+        <div class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2.5" /><path d="M8 21h8M12 18v3" /></svg></div>
         <h3>Works with your launcher</h3>
-        <p>The installer sets up the Minecraft Launcher, Prism Launcher, MultiMC and launchers that read <code>.minecraft/versions</code>, or saves an instance to import. No separate Java needed if your launcher has one.</p>
+        <p>Minecraft Launcher, Prism Launcher, MultiMC, launchers that read <code>.minecraft/versions</code>, or an instance to import. No separate Java needed when your launcher has one.</p>
       </article>
-      <article>
+      <article class="card reveal" style="--d: 120ms">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7" /><circle cx="18" cy="16" r="3" /><path d="m20.2 18.2 1.8 1.8" /></svg></div>
         <h3>A mod list built in</h3>
-        <p>A Mods button on the title screen and in the pause menu: search, descriptions, links, config screens of mods that support Mod Menu, and how long every mod took to start.</p>
+        <p>A Mods button on the title screen and in the pause menu: search, details, links, Mod Menu config screens and how long every mod took to start.</p>
       </article>
-      <article>
+      <article class="card reveal">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z" /><path d="M12 10v4M12 17v.5" /></svg></div>
         <h3>Crash reports that point at the cause</h3>
         <p>Every crash report starts with the mod or Mixin that most likely caused it, with a link to that mod's issue tracker.</p>
       </article>
-      <article>
+      <article class="card reveal" style="--d: 60ms">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z" /><path d="M12 8v5M12 16v.5" /></svg></div>
         <h3>Warnings before you play</h3>
-        <p>If installed mods declare a conflict or miss a recommended mod, Fiber tells you in plain words before the game starts.</p>
+        <p>Mods that conflict, or miss a mod they recommend, are explained in plain words before the game starts.</p>
       </article>
-      <article>
+      <article class="card reveal" style="--d: 120ms">
+        <div class="icon"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" /></svg></div>
         <h3>Starts faster</h3>
-        <p>Classes changed by mods are cached between launches. In our measurements: about 5&nbsp;% faster on servers and 8&nbsp;% to the title screen on clients.</p>
+        <p>Classes changed by mods are cached between launches: about 5&nbsp;% faster on servers and 8&nbsp;% to the title screen on clients, measured.</p>
       </article>
     </div>
   </section>
 
-  <section id="install">
-    <h2>Install in three steps</h2>
+  <section id="gallery" class="section">
+    <header class="section-head reveal">
+      <p class="eyebrow">Screenshots</p>
+      <h2>See it in the game</h2>
+      <p class="lead">Taken from Fiber's automated client tests. Click a picture to open it.</p>
+    </header>
+    <div class="gallery">
+      <button class="shot reveal" data-index="0" aria-label="Open screenshot: loading screen">
+        <img src="assets/loading-screen.png" alt="Fiber's loading screen with the Fiber logo, a gradient progress bar and 'Loading mods 3 / 4'" width="1280" height="720" loading="lazy">
+        <span class="shot-label">Loading screen</span>
+      </button>
+      <button class="shot reveal" style="--d: 80ms" data-index="1" aria-label="Open screenshot: title screen">
+        <img src="assets/title-screen.jpg" alt="Minecraft title screen with a Mods button next to Minecraft Realms and 'Minecraft 1.21.4/Fiber' in the corner" width="1280" height="720" loading="lazy">
+        <span class="shot-label">Mods button in the menu</span>
+      </button>
+      <button class="shot reveal" style="--d: 160ms" data-index="2" aria-label="Open screenshot: mod list">
+        <img src="assets/mod-list.png" alt="Fiber's mod list showing Fabric API, Iris, Lithium and Sodium with their startup times" width="1280" height="720" loading="lazy">
+        <span class="shot-label">Mod list with startup times</span>
+      </button>
+    </div>
+  </section>
+
+  <section id="crash" class="section split">
+    <div class="split-text reveal">
+      <p class="eyebrow">Crash reports</p>
+      <h2>No more guessing <span class="grad">which mod it was</span></h2>
+      <p class="lead">Fiber reads the stack trace, the Mixins involved and which jar each class comes from, then writes its best guess at the very top of Minecraft's crash report.</p>
+      <ul class="checks">
+        <li>Works on every supported Minecraft version</li>
+        <li>Names the mod and the Mixin, not just a class</li>
+        <li>Links straight to that mod's issue tracker</li>
+      </ul>
+    </div>
+    <figure class="terminal reveal" style="--d: 120ms">
+      <div class="terminal-bar"><span></span><span></span><span></span><em>crash-2026-11-29-server.txt</em></div>
+<pre><code><span class="t-dim">---- Minecraft Crash Report ----
+// Hi. I'm Minecraft, and I'm a crashaholic.</span>
+
+<span class="t-head">---- Fiber crash analysis ----</span>
+<span class="t-key">Likely cause:</span> Fiber Crash Test (fibercrashtest) 1.0.0
+  - its Mixin <span class="t-acc">handler$zza000$fibercrashtest$crashOnTick</span>
+    runs inside net.minecraft.server.MinecraftServer
+  Report the crash to: <span class="t-acc">https://example.invalid/fibercrashtest/issues</span>
+<span class="t-dim">This is an automatic guess based on the stack trace below.
+
+Description: Exception in server tick loop</span></code></pre>
+      <figcaption>From Fiber's automated crash test: a test mod crashes the server on purpose.</figcaption>
+    </figure>
+  </section>
+
+  <section id="install" class="section">
+    <header class="section-head reveal">
+      <p class="eyebrow">Install</p>
+      <h2>Ready in three steps</h2>
+    </header>
     <ol class="steps">
-      <li><strong>Download</strong> <code>fiber-installer.exe</code> and run it. Windows may say “Windows protected your PC” because the installer is not code-signed yet: choose <em>More info → Run anyway</em>.</li>
-      <li><strong>Pick</strong> your Minecraft version and your launcher, then click <em>Install</em>.</li>
-      <li><strong>Play</strong> the <em>Fiber &lt;version&gt;</em> profile. Put Fabric mods into the <code>mods</code> folder; most of them also need <a href="https://modrinth.com/mod/fabric-api">Fabric API</a>.</li>
+      <li class="step reveal"><span class="num">1</span><div><h3>Download</h3><p>Get <code>fiber-installer.exe</code> and run it. Windows may say “Windows protected your PC” because the installer isn't code-signed yet: choose <em>More info → Run anyway</em>.</p></div></li>
+      <li class="step reveal" style="--d: 80ms"><span class="num">2</span><div><h3>Pick</h3><p>Choose your Minecraft version and your launcher, then click <em>Install</em>.</p></div></li>
+      <li class="step reveal" style="--d: 160ms"><span class="num">3</span><div><h3>Play</h3><p>Start the <em>Fiber &lt;version&gt;</em> profile. Put Fabric mods into <code>mods</code>; most also need <a href="https://modrinth.com/mod/fabric-api">Fabric API</a>.</p></div></li>
     </ol>
 
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Launcher</th><th>What the installer does</th></tr></thead>
-        <tbody>
-          <tr><td>Minecraft Launcher</td><td>Adds a “Fiber &lt;version&gt;” profile with the Fiber icon</td></tr>
-          <tr><td>Prism Launcher, MultiMC</td><td>Creates a “Fiber &lt;version&gt;” instance; Prism can then download Fabric mods for it</td></tr>
-          <tr><td>Launchers reading <code>.minecraft/versions</code></td><td>Adds the Fiber version</td></tr>
-          <tr><td>Others</td><td>Saves an instance <code>.zip</code> to import</td></tr>
-        </tbody>
-      </table>
+    <div class="launchers reveal">
+      <div class="launcher"><b>Minecraft Launcher</b><span>A “Fiber &lt;version&gt;” profile with the Fiber icon</span></div>
+      <div class="launcher"><b>Prism Launcher · MultiMC</b><span>A Fiber instance that can download Fabric mods</span></div>
+      <div class="launcher"><b>.minecraft/versions launchers</b><span>The Fiber version, ready to select</span></div>
+      <div class="launcher"><b>Everything else</b><span>An instance <code>.zip</code> to import</span></div>
     </div>
   </section>
 
-  <section id="versions">
-    <h2>Supported versions</h2>
-    <p>Fiber loads mods on <strong>Minecraft 1.21.4 and every newer version</strong>, including snapshots and pre-releases. Its loading screen and mod list run on 1.21.4 – 1.21.11 and 26.1 – 26.3; 26.4 is experimental. On other versions mods still load, without Fiber's own screens.</p>
-    <p>Fiber's version number is the Fabric Loader version it is built from, so mods that ask for a certain Fabric Loader know what they get.</p>
+  <section id="versions" class="section narrow reveal">
+    <p class="eyebrow">Versions</p>
+    <h2>From 1.21.4 to the newest pre-release</h2>
+    <div class="timeline" aria-label="Supported Minecraft versions">
+      <span>1.21.4</span><span>1.21.6</span><span>1.21.9</span><span>1.21.11</span><span>26.1</span><span>26.3</span><span class="exp">26.4</span>
+    </div>
+    <p class="lead">Mods load on every version from 1.21.4 on, including snapshots and pre-releases. Fiber's own screens run on 1.21.4 – 1.21.11 and 26.1 – 26.3; 26.4 is experimental. Fiber's version number is the Fabric Loader version it is built from.</p>
   </section>
 
-  <section id="faq">
-    <h2>Questions</h2>
-    <details>
+  <section id="faq" class="section narrow">
+    <header class="section-head reveal">
+      <p class="eyebrow">FAQ</p>
+      <h2>Questions</h2>
+    </header>
+    <details class="reveal">
       <summary>Do I still need Fabric API?</summary>
       <p>Yes, if your mods need it, which most do. Fabric API is a normal mod: download it from <a href="https://modrinth.com/mod/fabric-api">Modrinth</a> and put it into <code>mods</code>.</p>
     </details>
-    <details>
+    <details class="reveal">
       <summary>I use Mod Menu. Does that clash with Fiber's list?</summary>
       <p>No. When Mod Menu is installed, Fiber steps aside and Mod Menu's list is used.</p>
     </details>
-    <details>
+    <details class="reveal">
       <summary>Does it work with Modrinth App or CurseForge?</summary>
       <p>Not directly: those apps only offer the loaders on their own lists. Prism Launcher can download mods from Modrinth and CurseForge for a Fiber instance.</p>
     </details>
-    <details>
+    <details class="reveal">
       <summary>Can I turn off the class cache?</summary>
       <p>Yes, start the game with <code>-Dfiber.classCache=false</code>. If a launch that used the cache ever crashes, Fiber switches the cache off for that set of mods by itself.</p>
     </details>
-    <details>
+    <details class="reveal">
       <summary>Is this Fabric?</summary>
       <p>Fiber is a fork of Fabric Loader and Fabric Installer (Apache 2.0) with its own installer and in-game screens. It is not affiliated with or endorsed by FabricMC.</p>
     </details>
   </section>
+
+  <section class="cta reveal">
+    <h2>Ready to play?</h2>
+    <p>Free, open source, and your Fabric mods keep working.</p>
+    <a class="button primary" id="download-exe-2" href="https://github.com/hubileja1/fiber/releases/latest">Download Fiber</a>
+  </section>
 </main>
 
 <footer>
-  <p><a href="https://github.com/hubileja1/fiber">Source on GitHub</a> · <a href="https://github.com/hubileja1/fiber/releases">All releases</a> · <a href="https://github.com/hubileja1/fiber/issues">Report a problem</a></p>
-  <p class="small">Apache License 2.0. Based on Fabric Loader and Fabric Installer by FabricMC. Font: Space Grotesk (SIL Open Font License).<br>
-  Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+  <div class="footer-inner">
+    <a class="brand" href="#top"><img src="assets/logo.png" alt="" width="24" height="24"><span>FIBER</span></a>
+    <p><a href="https://github.com/hubileja1/fiber">Source on GitHub</a> · <a href="https://github.com/hubileja1/fiber/releases">All releases</a> · <a href="https://github.com/hubileja1/fiber/issues">Report a problem</a></p>
+    <p class="small">Apache License 2.0. Based on Fabric Loader and Fabric Installer by FabricMC. Font: Space Grotesk (SIL Open Font License).<br>
+    Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+  </div>
 </footer>
 
-<script>
-// Point the download buttons straight at the files of the newest release.
-// Without JavaScript (or if GitHub's API is unavailable) they open the latest release page.
-fetch("https://api.github.com/repos/hubileja1/fiber/releases/latest")
-  .then(function (r) { return r.ok ? r.json() : null; })
-  .then(function (release) {
-    if (!release || !release.assets) return;
-    release.assets.forEach(function (a) {
-      if (/^fiber-installer-.*\.exe$/.test(a.name)) document.getElementById("download-exe").href = a.browser_download_url;
-      if (/^fiber-installer-.*\.jar$/.test(a.name)) document.getElementById("download-jar").href = a.browser_download_url;
-    });
-    document.getElementById("version").textContent = release.name || release.tag_name;
-  })
-  .catch(function () {});
-</script>
+<dialog class="lightbox" id="lightbox" aria-label="Screenshot viewer">
+  <button class="lb-close" id="lb-close" aria-label="Close">×</button>
+  <button class="lb-nav lb-prev" id="lb-prev" aria-label="Previous screenshot">‹</button>
+  <figure class="lb-figure">
+    <img id="lb-img" src="" alt="">
+    <figcaption id="lb-caption"></figcaption>
+  </figure>
+  <button class="lb-nav lb-next" id="lb-next" aria-label="Next screenshot">›</button>
+</dialog>
+
+<script src="main.js" defer></script>
 </body>
 </html>
