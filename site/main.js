@@ -43,6 +43,14 @@
     }
   });
 
+  /* ---------- links to a FAQ entry open it ---------- */
+  function openTarget() {
+    var el = location.hash && document.getElementById(location.hash.slice(1));
+    if (el && el.tagName === "DETAILS") el.open = true;
+  }
+  window.addEventListener("hashchange", openTarget);
+  openTarget();
+
   /* ---------- reveal on scroll + counters ---------- */
   function countUp(el) {
     var target = Number(el.getAttribute("data-count"));
