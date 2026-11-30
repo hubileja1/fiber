@@ -1,5 +1,7 @@
 # Fiber
 
+![Fiber in Minecraft 1.21.4: loading screen, Mods button on the title screen, mod list with startup times, Mods button in the pause menu](site/assets/fiber-demo.gif)
+
 Fiber is a mod loader for Minecraft: Java Edition **1.21.4 and newer**
 (including 26.x pre-releases). It runs existing Fabric mods unchanged: Fabric
 API, Lithium and friends are installed into `mods/` as usual.
