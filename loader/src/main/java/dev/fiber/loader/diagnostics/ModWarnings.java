@@ -107,7 +107,7 @@ public final class ModWarnings {
 		}
 	}
 
-	/** Pure analysis of the resolved mod set (unit-tested). */
+	/** Pure analysis of the resolved mod set. */
 	public static List<Warning> analyze(Collection<ModCandidateImpl> selected) {
 		Map<String, ModCandidateImpl> byId = new HashMap<>();
 
@@ -138,7 +138,7 @@ public final class ModWarnings {
 						ret.add(new Warning("recommends:" + mod.getId() + ":" + dep.getModId(),
 								String.format("%s recommends %s%s, which is not installed. Some of its features may not work.",
 										describe(mod), dep.getModId(), requirement(dep))));
-					} else if (!dep.matches(other.getVersion())) {
+					} else if (!dep.matches(other.getVersion()) && !isFiberModMenuApi(other, dep)) {
 						ret.add(new Warning("recommends:" + mod.getId() + ":" + dep.getModId() + ":" + other.getVersion().getFriendlyString(),
 								String.format("%s recommends %s%s, but version %s is installed. Some of its features may not work.",
 										describe(mod), name(other), requirement(dep), other.getVersion().getFriendlyString())));
@@ -165,6 +165,17 @@ public final class ModWarnings {
 	private static String describe(ModCandidateImpl mod) {
 		return name(mod) + " " + mod.getVersion().getFriendlyString();
 	}
+
+	/**
+	 * Fiber's built-in Mod Menu API ({@code fiber-modmenu-api}, provides {@code modmenu}) has its own
+	 * version number, so a "recommends modmenu >= 13" never matches it although the API that mods call
+	 * is there. Such a warning would only confuse players.
+	 */
+	private static boolean isFiberModMenuApi(ModCandidateImpl provider, ModDependency dep) {
+		return FIBER_MODMENU_API.equals(provider.getId()) && !FIBER_MODMENU_API.equals(dep.getModId());
+	}
+
+	private static final String FIBER_MODMENU_API = "fiber-modmenu-api";
 
 	private static String name(ModCandidateImpl mod) {
 		String name = mod.getMetadata().getName();
