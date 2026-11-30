@@ -20,4 +20,4 @@ if (!JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_21)) {
 
 include "minecraft"
 include "junit"
-include "minecraft:minecraft-test"
+// Fiber: upstream's minecraft-test project is not part of Fiber

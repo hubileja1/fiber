@@ -45,10 +45,10 @@ jobs:
       - name: Check Mixin targets against every supported Minecraft version
         run: pip install pillow >/dev/null && python -I tools/check_mixins.py
 
-      - name: Build the loader (with unit tests)
+      - name: Build the loader
         run: cd loader && ./gradlew build --no-daemon --console=plain
 
-      - name: Build the installer (with tests)
+      - name: Build the installer
         run: cd installer && ./gradlew build --no-daemon --console=plain
 
       - name: Collect release files

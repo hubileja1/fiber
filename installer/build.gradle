@@ -249,11 +249,19 @@ tasks.register('createExe') {
 build.dependsOn createExe
 
 // Renders the installer window's contents to build/preview/installer-window.png (no screen capture).
-tasks.register('previewWindow', JavaExec) {
-	dependsOn testClasses
-	classpath = sourceSets.test.runtimeClasspath
-	mainClass = 'dev.fiber.installer.WindowPreview'
-	args layout.buildDirectory.file("preview/installer-window.png").get().asFile.absolutePath
+// Development only: the renderer lives outside the published sources.
+def previewSources = rootProject.file('../tests/installer-preview')
+if (previewSources.isDirectory()) {
+	sourceSets.create('preview') {
+		java.srcDir previewSources
+		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+		runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+	}
+	tasks.register('previewWindow', JavaExec) {
+		classpath = sourceSets.preview.runtimeClasspath
+		mainClass = 'dev.fiber.installer.WindowPreview'
+		args layout.buildDirectory.file("preview/installer-window.png").get().asFile.absolutePath
+	}
 }
 
 spotless {

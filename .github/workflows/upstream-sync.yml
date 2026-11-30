@@ -1,5 +1,5 @@
 # Daily check for a new Fabric Loader release. When one exists, Fiber is updated
-# on a branch (tools/sync_upstream.py: merge, build, unit tests, server smoke tests)
+# on a branch (tools/sync_upstream.py: merge, then build the loader and the installer)
 # and a pull request is opened for review. Nothing is merged automatically.
 name: Follow Fabric Loader
 
@@ -36,7 +36,7 @@ jobs:
             21
             25
 
-      - name: Update, build and test
+      - name: Update and build
         if: steps.check.outputs.update == 'true'
         run: |
           git config user.name "github-actions[bot]"
@@ -52,4 +52,4 @@ jobs:
           branch=$(git rev-parse --abbrev-ref HEAD)
           git push origin "$branch"
           gh pr create --head "$branch" --title "Update Fabric Loader (${branch#sync/fabric-loader-})" \
-            --body "Automated update by tools/sync_upstream.py. Loader and installer build, unit tests and server smoke tests passed."
+            --body "Automated update by tools/sync_upstream.py. The loader and the installer build."

@@ -17,7 +17,7 @@
 package dev.fiber.client.ui;
 
 /**
- * Automation for tests/client-smoke (enabled with {@code -Dfiber.uiTest=1}; never active
+ * Automation for automated client runs (enabled with {@code -Dfiber.uiTest=1}; never active
  * otherwise): reports when the title screen is reached and quits the game a few seconds
  * later so the test run ends by itself.
  */

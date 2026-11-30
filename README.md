@@ -70,9 +70,9 @@ switched off for that set of mods and the crash report says so. Disable it with
 scanned in parallel (ForkJoin). Fiber keeps it; with 53 mods discovery and resolution take
 about 100 ms, too little for further parallel work to be measurable.
 
-Measured with `tools/bench_startup.py`: a headless server, the same world, runs of the two
-variants interleaved (A, B, A, B ...) so both see the same system state, median of 4-5 runs
-after 2 warm-ups each; the client is the time to the title screen (`tests/client-smoke`).
+Measured on a headless server with the same world, runs of the two variants interleaved
+(A, B, A, B ...) so both see the same system state, median of 4-5 runs after 2 warm-ups
+each; for the client, the time to the title screen.
 Windows 11, Intel Arc B580, 2026-11-29.
 
 | Setup | Without cache | With cache | Difference |

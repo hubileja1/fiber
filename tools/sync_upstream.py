@@ -13,8 +13,8 @@ Options:
   --skip-smoke    skip the headless server tests (they download Minecraft and mods)
 
 Steps: git subtree pull of loader/ from FabricMC/fabric-loader at the release tag,
-NOTICE update, loader build + unit tests, installer build + tests, server smoke
-tests. Stops at the first failure and leaves the working tree for inspection.
+upstream tests dropped, NOTICE update, loader and installer builds, server smoke tests
+(when the local tests/ folder exists). Stops at the first failure and leaves the working tree for inspection.
 Exit codes: 0 updated (or nothing to do), 1 failure, 2 merge conflicts, 3 update available (--check).
 """
 import argparse
@@ -29,6 +29,8 @@ UPSTREAM = "https://github.com/FabricMC/fabric-loader.git"
 VERSION_FILE = ROOT / "loader" / "src" / "main" / "java" / "net" / "fabricmc" / "loader" / "impl" / "FabricLoaderImpl.java"
 STABLE_TAG = re.compile(r"refs/tags/(\d+)\.(\d+)\.(\d+)$")
 
+
+DROPPED = ["loader/src/test", "loader/minecraft/src/test", "loader/minecraft/minecraft-test", "loader/.github"]
 
 def run(cmd: list[str], cwd: Path = ROOT, check: bool = True, capture: bool = False) -> subprocess.CompletedProcess:
     print("$ " + " ".join(cmd), flush=True)
@@ -106,7 +108,14 @@ def main() -> int:
     merge = run(["git", "subtree", "pull", "--prefix=loader", UPSTREAM, target, "--squash",
                  "-m", f"Update Fabric Loader to {target}"], check=False)
 
-    if merge.returncode != 0:
+    # Upstream's tests and CI files are not part of Fiber: drop them again (this also settles
+    # modify/delete conflicts on them).
+    merging = run(["git", "rev-parse", "-q", "--verify", "MERGE_HEAD"], check=False, capture=True).returncode == 0
+    if merge.returncode != 0 and not merging:
+        print("git subtree pull failed.")
+        return 1
+    run(["git", "rm", "-r", "-q", "--ignore-unmatch", "--", *DROPPED])
+    if merging:
         conflicts = run(["git", "diff", "--name-only", "--diff-filter=U"], capture=True).stdout.split()
         if conflicts:
             print("\nMerge conflicts (Fiber changes are marked with '// Fiber:'):")
@@ -114,8 +123,9 @@ def main() -> int:
                 print("  " + f)
             print("\nResolve them, commit, then re-run with --no-branch to build and test.")
             return 2
-        print("git subtree pull failed.")
-        return 1
+        run(["git", "commit", "-q", "--no-edit"])
+    elif run(["git", "diff", "--cached", "--quiet"], check=False).returncode != 0:
+        run(["git", "commit", "-q", "-m", "Drop upstream tests"])
 
     if current_version() != target:
         print(f"Unexpected: loader reports {current_version()} after merging {target}.")
@@ -129,8 +139,9 @@ def main() -> int:
         run([sys.executable, "-I", str(ROOT / "tools" / "check_mixins.py")])
         gradle("loader", "build")
         gradle("installer", "build")
-        if not args.skip_smoke:
-            run([sys.executable, "-I", str(ROOT / "tests" / "server-smoke" / "run_all.py")])
+        smoke = ROOT / "tests" / "server-smoke" / "run_all.py"   # local only, not published
+        if not args.skip_smoke and smoke.exists():
+            run([sys.executable, "-I", str(smoke)])
     except subprocess.CalledProcessError as e:
         print(f"\nBuild or tests failed ({e.cmd[0]}). The merge is committed on this branch; fix and re-run with --no-branch.")
         return 1

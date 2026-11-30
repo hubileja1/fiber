@@ -5,9 +5,5 @@ run/
 *.iml
 .idea/
 .vscode/
-tests/**/work/
-tests/**/cache/
 .tools/
 __pycache__/
-tests/bench/
-.claude/
