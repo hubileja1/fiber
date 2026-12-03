@@ -1,5 +1,14 @@
 Fiber is a mod loader for Minecraft: Java Edition **1.21.4 and newer** (including 26.x and pre-releases) that runs **Fabric mods unchanged**. Fiber @VERSION@ is built on Fabric Loader @VERSION@, so mods that require `fabricloader >= @VERSION@` work.
 
+## Updated build (2026-12-03)
+
+This build of Fiber @VERSION@ fixes:
+
+- **Mod list on Minecraft 26.3 and 26.4:** clicks and the keys Escape, Enter, Backspace, arrows and Page Up/Down did nothing, because Minecraft 26.3 renumbered mouse buttons and keys.
+- No more startup warning for mods that recommend Mod Menu (such as LambDynamicLights and BetterF3): Fiber's built-in Mod Menu API covers them.
+
+If you installed Fiber @VERSION@ before, run the new installer again.
+
 ## Download
 
 | File | What it is |
@@ -30,7 +39,7 @@ The loading screen and mod list run on 1.21.4 – 1.21.11 and 26.1 – 26.3; 26.
 ## Known limitations
 
 - The installer installs clients only.
-- Automated tests did not yet cover the pause-menu button and opening a mod's config screen.
+- Automated tests did not yet cover opening a mod's config screen.
 - In our tests Sodium 0.9.4-beta.2 on Minecraft 26.3 hung at startup, also with Fiber's screens disabled.
 
 Fiber is a fork of Fabric Loader and Fabric Installer (Apache-2.0) and is not affiliated with FabricMC. See NOTICE for details.
