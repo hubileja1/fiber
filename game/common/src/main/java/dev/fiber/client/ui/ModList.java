@@ -38,7 +38,8 @@ public final class ModList {
 		void openConfig(String modId);
 	}
 
-	// GLFW key codes
+	// The list's own key ids (GLFW values). Screens translate the game's key codes with
+	// listKey(): 26.3 switched Minecraft's InputConstants to SDL codes.
 	private static final int KEY_ESCAPE = 256;
 	private static final int KEY_ENTER = 257;
 	private static final int KEY_BACKSPACE = 259;
@@ -46,6 +47,21 @@ public final class ModList {
 	private static final int KEY_UP = 265;
 	private static final int KEY_PAGE_UP = 266;
 	private static final int KEY_PAGE_DOWN = 267;
+
+	/**
+	 * Maps a key code of the running game to the list's key ids. Callers pass the
+	 * {@code InputConstants} values of their Minecraft version (compile-time constants).
+	 */
+	public static int listKey(int key, int escape, int enter, int backspace, int down, int up, int pageUp, int pageDown) {
+		if (key == escape) return KEY_ESCAPE;
+		if (key == enter) return KEY_ENTER;
+		if (key == backspace) return KEY_BACKSPACE;
+		if (key == down) return KEY_DOWN;
+		if (key == up) return KEY_UP;
+		if (key == pageUp) return KEY_PAGE_UP;
+		if (key == pageDown) return KEY_PAGE_DOWN;
+		return -1;
+	}
 
 	private static final int PAD = 8;
 	private static final int HEADER = 34;
@@ -328,11 +344,13 @@ public final class ModList {
 
 	// ---- input ----
 
-	public boolean mouseClicked(double x, double y, int button) {
-		if (button != 0) return false;
+	/** @param primary the left mouse button (its number differs between Minecraft versions) */
+	public boolean mouseClicked(double x, double y, boolean primary) {
+		if (!primary) return false;
 
 		for (Button b : new ArrayList<>(buttons)) {
 			if (b.contains(x, y)) {
+				if (UiTest.ENABLED) System.out.println("[Fiber UI test] mod list button clicked at " + (int) x + "," + (int) y);
 				b.action.run();
 				return true;
 			}
@@ -345,6 +363,7 @@ public final class ModList {
 
 			if (index >= 0 && index < shown.size()) {
 				selected = shown.get(index);
+				if (UiTest.ENABLED) System.out.println("[Fiber UI test] mod list selected " + selected.id);
 				return true;
 			}
 		}
@@ -364,6 +383,7 @@ public final class ModList {
 
 	/** @return true if handled */
 	public boolean keyPressed(int key) {
+		if (UiTest.ENABLED && key >= 0) System.out.println("[Fiber UI test] mod list key " + key);
 		switch (key) {
 		case KEY_ESCAPE:
 			if (!query.isEmpty()) {

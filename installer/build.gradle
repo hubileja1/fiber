@@ -251,7 +251,8 @@ build.dependsOn createExe
 // Renders the installer window's contents to build/preview/installer-window.png (no screen capture).
 // Development only: the renderer lives outside the published sources.
 def previewSources = rootProject.file('../tests/installer-preview')
-if (previewSources.isDirectory()) {
+// Only set up when asked for, so spotless/checkstyle never see sources outside the project.
+if (previewSources.isDirectory() && gradle.startParameter.taskNames.any { it.endsWith('previewWindow') }) {
 	sourceSets.create('preview') {
 		java.srcDir previewSources
 		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath

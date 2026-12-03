@@ -18,6 +18,7 @@ package dev.fiber.client.mc;
 
 import dev.fiber.client.ui.ModList;
 import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.input.CharacterEvent;
@@ -46,7 +47,7 @@ public class FiberModsScreen extends Screen implements ModList.Host {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		return list.mouseClicked(event.x(), event.y(), event.button());
+		return list.mouseClicked(event.x(), event.y(), event.button() == InputConstants.MOUSE_BUTTON_LEFT);
 	}
 
 	@Override
@@ -56,12 +57,18 @@ public class FiberModsScreen extends Screen implements ModList.Host {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		return list.keyPressed(event.key()) || super.keyPressed(event);
+		return list.keyPressed(listKey(event.key())) || super.keyPressed(event);
 	}
 
 	@Override
 	public boolean charTyped(CharacterEvent event) {
 		return list.charTyped(event.codepoint());
+	}
+
+	/** Key codes of this Minecraft version (26.3+ uses SDL codes) -> the list's key ids. */
+	private static int listKey(int key) {
+		return ModList.listKey(key, InputConstants.KEY_ESCAPE, InputConstants.KEY_RETURN, InputConstants.KEY_BACKSPACE,
+				InputConstants.KEY_DOWN, InputConstants.KEY_UP, InputConstants.KEY_PAGEUP, InputConstants.KEY_PAGEDOWN);
 	}
 
 	@Override
