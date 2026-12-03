@@ -29,15 +29,15 @@ def variants = [
 	[name: 'mc12111', mc: '1.21.11',    check: [],                           range: '"1.21.11"',
 	 layers: ['render121', 'gfx12111', 'tex12111', 'screens121', 'modscreen1219'], java: 21],
 	[name: 'mc261',   mc: '26.1',       check: ['26.1.1', '26.1.2'],          range: '["26.1", "26.1.1", "26.1.2"]',
-	 layers: ['render26', 'gfx26', 'tex12111', 'screens121', 'modscreen26'], java: 25],
+	 layers: ['render26', 'gfx26', 'tex12111', 'screens121', 'modscreen26', 'text26'], java: 25],
 	// 26.2 moved screen management from Minecraft to Gui.
 	[name: 'mc262',   mc: '26.2',       check: [],                           range: '"26.2"',
-	 layers: ['render26', 'gfx26', 'tex12111', 'screens262', 'modscreen26'], java: 25],
+	 layers: ['render26', 'gfx26', 'tex12111', 'screens262', 'modscreen26', 'text26'], java: 25],
 	[name: 'mc263',   mc: '26.3',       check: [],                           range: '">=26.3 <26.4-alpha"',
-	 layers: ['render26', 'gfx26', 'tex12111', 'screens262', 'modscreen26'], java: 25],
+	 layers: ['render26', 'gfx26', 'tex12111', 'screens262', 'modscreen26', 'text263'], java: 25],
 	// Experimental: built against a pre-release whose API may still change before 26.4.
 	[name: 'mc264',   mc: '26.4-pre-2', check: [],                           range: '[">=26.4-pre.2 <26.4-snapshot", ">=26.4-rc <26.5-alpha"]',
-	 layers: ['render264', 'gfx264', 'tex264', 'screens262', 'modscreen264'], java: 25],
+	 layers: ['render264', 'gfx264', 'tex264', 'screens262', 'modscreen264', 'text263'], java: 25],
 ]
 
 gradle.ext.fiberVariants = variants

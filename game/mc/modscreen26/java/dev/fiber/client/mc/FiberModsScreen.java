@@ -38,6 +38,12 @@ public class FiberModsScreen extends Screen implements ModList.Host {
 	@Override
 	protected void init() {
 		if (list == null) list = new ModList(this);
+		TextInput.focus(this, true);   // the search field takes typed text
+	}
+
+	@Override
+	public void removed() {
+		TextInput.focus(this, false);
 	}
 
 	@Override

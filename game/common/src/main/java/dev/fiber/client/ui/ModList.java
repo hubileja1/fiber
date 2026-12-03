@@ -178,9 +178,14 @@ public final class ModList {
 		int sy = 20;
 		g.fill(PAD, sy, PAD + lw, sy + 12, Theme.SURFACE);
 		g.fill(PAD, sy + 11, PAD + lw, sy + 12, Theme.CYAN);
+		// the field always takes typed text, so the caret always blinks
 		boolean caret = System.currentTimeMillis() / 500 % 2 == 0;
-		String shownQuery = query.isEmpty() ? "Search mods..." : query;
-		g.text(fit(g, shownQuery, lw - 10) + (caret && !query.isEmpty() ? "_" : ""), PAD + 3, sy + 2, query.isEmpty() ? Theme.TEXT_DIM : Theme.TEXT);
+		if (query.isEmpty()) {
+			if (caret) g.text("_", PAD + 3, sy + 2, Theme.TEXT);
+			g.text(fit(g, "Search mods... (just type)", lw - 16), PAD + 3 + g.textWidth("_") + 2, sy + 2, Theme.TEXT_DIM);
+		} else {
+			g.text(fit(g, query, lw - 10) + (caret ? "_" : ""), PAD + 3, sy + 2, Theme.TEXT);
+		}
 
 		int x1 = width - PAD;
 		x1 = button(g, mx, my, x1, 18, "Sort: " + (sortByTime ? "Load time" : "Name"), () -> {
