@@ -1,10 +1,10 @@
 Fiber is a mod loader for Minecraft: Java Edition **1.21.4 and newer** (including 26.x and pre-releases) that runs **Fabric mods unchanged**. Fiber @VERSION@ is built on Fabric Loader @VERSION@, so mods that require `fabricloader >= @VERSION@` work.
 
-## Updated build (2026-12-03)
+## Updated build (2026-12-05)
 
 This build of Fiber @VERSION@ fixes:
 
-- **Mod list on Minecraft 26.3 and 26.4:** clicks and the keys Escape, Enter, Backspace, arrows and Page Up/Down did nothing, because Minecraft 26.3 renumbered mouse buttons and keys.
+- **Mod list on Minecraft 26.3 and 26.4:** clicks, typing in the search field and the keys Escape, Enter, Backspace, arrows and Page Up/Down did nothing, because Minecraft 26.3 renumbered mouse buttons and keys and only delivers typed text when a screen asks for it. The search field now takes text as soon as the list opens.
 - No more startup warning for mods that recommend Mod Menu (such as LambDynamicLights and BetterF3): Fiber's built-in Mod Menu API covers them.
 
 If you installed Fiber @VERSION@ before, run the new installer again.
