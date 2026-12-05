@@ -5,10 +5,23 @@
   document.documentElement.classList.remove("no-js");
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---------- download buttons: newest release ---------- */
-  fetch("https://api.github.com/repos/hubileja1/fiber/releases/latest")
+  /* ---------- download buttons (newest release) and download count (all releases) ---------- */
+  fetch("https://api.github.com/repos/hubileja1/fiber/releases?per_page=100")
     .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (release) {
+    .then(function (releases) {
+      if (!Array.isArray(releases)) return;
+      var downloads = 0;
+      releases.forEach(function (rel) {
+        (rel.assets || []).forEach(function (a) {
+          if (/\.(exe|jar)$/.test(a.name)) downloads += a.download_count || 0;
+        });
+      });
+      var counter = document.getElementById("downloads");
+      if (counter && downloads > 0) {
+        counter.textContent = downloads.toLocaleString("en-US") + (downloads === 1 ? " download" : " downloads");
+        counter.hidden = false;
+      }
+      var release = releases.filter(function (rel) { return !rel.draft && !rel.prerelease; })[0];
       if (!release || !release.assets) return;
       release.assets.forEach(function (a) {
         if (/^fiber-installer-.*\.exe$/.test(a.name)) {

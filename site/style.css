@@ -202,6 +202,9 @@ h1 {
 .tagline strong { color: var(--text); font-weight: 600; }
 .actions { display: flex; gap: 14px; flex-wrap: wrap; }
 .meta { color: var(--dim); font-size: 14px; margin: 22px 0 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.downloads { color: var(--text); font-weight: 600; }
+.downloads::before { content: "·"; color: var(--dim); font-weight: 400; margin-right: 8px; }
+.downloads[hidden] { display: none; }
 .win-note { color: var(--dim); font-size: 13.5px; margin: 10px 0 0; display: flex; align-items: flex-start; gap: 8px; }
 .win-note svg { flex: none; width: 16px; height: 16px; margin-top: 2px; fill: none; stroke: #fbbf24; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .win-note a { color: var(--cyan); }
