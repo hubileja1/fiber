@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths: ["site/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
+  workflow_call:   # from site-update.yml (its pushes do not trigger this workflow)
 
 permissions:
   contents: read
@@ -25,6 +26,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # also when called right after site-update.yml committed to main
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

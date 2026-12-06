@@ -1,0 +1,56 @@
+# Keeps the version facts on the website current: new Minecraft releases and previews
+# (Mojang manifest), the newest Fiber release and the newest Fabric Loader.
+# tools/update_site.py rewrites site/; when something changed it is committed and deployed.
+name: Website versions
+
+on:
+  schedule:
+    - cron: "17 5 * * *"      # daily
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Update version facts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I tools/update_site.py
+      - name: Commit
+        id: commit
+        run: |
+          if git diff --quiet -- site; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add site
+            git commit -m "Website: update version facts"
+            git push origin HEAD:main
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    uses: ./.github/workflows/pages.yml

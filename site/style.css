@@ -542,7 +542,10 @@ h2 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.12; margin: 0 0 14px; l
   background: var(--bg);
   border: 3px solid var(--cyan);
 }
-.timeline span:nth-child(n+5)::before { border-color: var(--violet); }
+.timeline .new::before { border-color: var(--violet); }
+.timeline .mods, .timeline .preview { color: var(--dim); }
+.timeline .mods::after { content: " (mods)"; font-size: 12px; }
+.timeline .preview::after { content: " (preview)"; font-size: 12px; }
 .timeline .exp { color: var(--dim); }
 .timeline .exp::after { content: " (exp.)"; font-size: 12px; }
 

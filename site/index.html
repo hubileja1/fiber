@@ -61,7 +61,7 @@
     <div class="hero-glow" aria-hidden="true"></div>
     <div class="hero-inner">
       <div class="hero-text">
-        <p class="eyebrow reveal">Minecraft: Java Edition · 1.21.4 – 26.x</p>
+        <p class="eyebrow reveal" id="mc-range">Minecraft: Java Edition · 1.21.4 – 26.x</p>
         <h1 class="reveal" style="--d: 80ms"><span class="shine">FIBER</span></h1>
         <p class="tagline reveal" style="--d: 160ms">Fiber Loader is the Minecraft mod loader that <strong>runs Fabric mods unchanged</strong>, with a loading screen, a mod list and crash reports that point at the cause.</p>
         <div class="actions reveal" style="--d: 240ms">
@@ -90,7 +90,7 @@
   <section class="stats" id="stats">
     <div class="stat reveal"><b data-count="53">0</b><span>mods in one test setup</span></div>
     <div class="stat reveal" style="--d: 80ms"><b data-count="8" data-prefix="−" data-suffix="%">0</b><span>client start time with the class cache</span></div>
-    <div class="stat reveal" style="--d: 160ms"><b data-count="14">0</b><span>Minecraft versions checked on every build</span></div>
+    <div class="stat reveal" style="--d: 160ms"><b id="checked-versions" data-count="14">0</b><span>Minecraft versions checked on every build</span></div>
     <div class="stat reveal" style="--d: 240ms"><b data-count="5">0</b><span>ways to install into your launcher</span></div>
   </section>
 
@@ -228,9 +228,9 @@ Description: Exception in server tick loop</span></code></pre>
     <p class="eyebrow">Versions</p>
     <h2>From 1.21.4 to the newest pre-release</h2>
     <div class="timeline" aria-label="Supported Minecraft versions">
-      <span>1.21.4</span><span>1.21.6</span><span>1.21.9</span><span>1.21.11</span><span>26.1</span><span>26.3</span><span class="exp">26.4</span>
+      <!-- versions:timeline --><span>1.21.4</span><span>1.21.11</span><span class="new">26.1</span><span class="new">26.2</span><span class="new">26.3</span><span class="exp new">26.4</span><!-- /versions:timeline -->
     </div>
-    <p class="lead">Mods load on every version from 1.21.4 on, including snapshots and pre-releases. Fiber's own screens run on 1.21.4 – 1.21.11 and 26.1 – 26.3; 26.4 is experimental. Fiber's version number is the Fabric Loader version it is built from.</p>
+    <p class="lead" id="versions-text">Mods load on every version from 1.21.4 on, including snapshots and pre-releases (newest release: 26.3, newest preview: 26.4-rc-1). Fiber's own screens run on 1.21.4 – 1.21.11 and 26.1 – 26.3; 26.4 is experimental. Fiber 0.20.1 is built on Fabric Loader 0.20.1, the newest Fabric Loader.</p>
   </section>
 
   <section id="faq" class="section narrow">
