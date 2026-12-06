@@ -520,6 +520,45 @@ h2 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.12; margin: 0 0 14px; l
 .launcher b { display: block; margin-bottom: 4px; }
 .launcher span { color: var(--dim); font-size: 14px; }
 
+/* video */
+.video-play { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: #000; cursor: pointer; aspect-ratio: 16 / 9; }
+.video-play img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease), filter 0.6s; }
+.video-play:hover img { transform: scale(1.03); filter: brightness(1.1); }
+.video-icon { position: absolute; inset: 0; margin: auto; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--cyan), var(--violet)); box-shadow: 0 10px 40px rgba(167, 139, 250, 0.5); transition: transform 0.3s var(--ease); }
+.video-icon svg { width: 34px; height: 34px; fill: #07070c; margin-left: 4px; }
+.video-play:hover .video-icon { transform: scale(1.08); }
+.video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--border); border-radius: var(--radius); }
+.video-note { color: var(--dim); font-size: 14px; margin: 12px 0 0; }
+.video-note a, .mods-more a { color: var(--cyan); }
+
+/* tested mods */
+.mods-table { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: rgba(255, 255, 255, 0.02); }
+.mods-table table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.mods-table th, .mods-table td { padding: 11px 16px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+.mods-table tr:last-child td { border-bottom: none; }
+.mods-table th { color: var(--dim); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; }
+.mods-table td:first-child { font-weight: 600; }
+.mods-table .ok { color: #34d399; }
+.mods-table .ok::before { content: "✓ "; }
+.mods-table .warn { color: #fbbf24; font-size: 14px; }
+.mods-table .na { color: var(--dim); font-size: 14px; }
+.mods-more { color: var(--dim); margin: 16px 0 0; }
+@media (max-width: 720px) {
+  .mods-table table { font-size: 13.5px; }
+  .mods-table th, .mods-table td { padding: 9px 10px; }
+  .mods-table th { font-size: 11px; letter-spacing: 0.05em; }
+}
+
+/* changelog */
+.changelog { display: grid; gap: 16px; }
+.release { border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; background: rgba(255, 255, 255, 0.02); }
+.release h3 { margin: 0 0 4px; font-size: 19px; }
+.release time { color: var(--dim); font-size: 14px; }
+.release ul { margin: 12px 0 0; padding-left: 20px; color: var(--dim); }
+.release li { margin: 6px 0; }
+.release li strong { color: var(--text); }
+
 /* versions timeline */
 .timeline { position: relative; display: flex; justify-content: space-between; gap: 6px; margin: 34px 0 30px; padding-top: 22px; flex-wrap: wrap; }
 .timeline::before {

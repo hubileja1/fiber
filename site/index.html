@@ -18,7 +18,7 @@
 <meta property="og:url" content="https://hubileja1.github.io/fiber/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fonts/SpaceGrotesk-Variable.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2026-12-06">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -48,7 +48,9 @@
     <nav id="menu">
       <a href="#features">Features</a>
       <a href="#gallery">Screenshots</a>
+      <a href="#mods">Mods</a>
       <a href="#install">Install</a>
+      <a href="#changelog">News</a>
       <a href="#faq">FAQ</a>
       <a class="nav-gh" href="https://github.com/hubileja1/fiber">GitHub</a>
     </nav>
@@ -133,6 +135,20 @@
     </div>
   </section>
 
+  <section id="video" class="section narrow">
+    <header class="section-head reveal">
+      <p class="eyebrow">Video</p>
+      <h2>Fiber in 30 seconds</h2>
+    </header>
+    <div class="video reveal">
+      <button class="video-play" id="video-play" data-youtube="3LBraUVbyf0" aria-label="Play the Fiber trailer (loads YouTube)">
+        <img src="https://i.ytimg.com/vi/3LBraUVbyf0/maxresdefault.jpg" alt="Fiber trailer: loading screen, mod list and crash reports" width="1280" height="720" loading="lazy">
+        <span class="video-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+      </button>
+      <p class="video-note">Plays from YouTube. <a href="https://www.youtube.com/watch?v=3LBraUVbyf0">Watch on YouTube</a></p>
+    </div>
+  </section>
+
   <section id="gallery" class="section">
     <header class="section-head reveal">
       <p class="eyebrow">Screenshots</p>
@@ -205,6 +221,42 @@ Description: Exception in server tick loop</span></code></pre>
     </figure>
   </section>
 
+  <section id="mods" class="section narrow">
+    <header class="section-head reveal">
+      <p class="eyebrow">Compatibility</p>
+      <h2>Tested with popular mods</h2>
+      <p class="lead">These mods were started together with Fiber in its automated client and server tests. Any other Fabric mod should work the same way, because Fiber loads mods exactly like Fabric Loader.</p>
+    </header>
+    <div class="mods-table reveal">
+      <table>
+        <thead><tr><th>Mod</th><th>1.21.4</th><th>26.3</th></tr></thead>
+        <tbody>
+          <tr><td>Fabric API</td><td class="ok">Works</td><td class="ok">Works</td></tr>
+          <tr><td>Sodium</td><td class="ok">Works</td><td class="warn">Known issue*</td></tr>
+          <tr><td>Iris Shaders</td><td class="ok">Works</td><td class="na">Not tested yet</td></tr>
+          <tr><td>Lithium</td><td class="ok">Works</td><td class="ok">Works</td></tr>
+          <tr><td>FerriteCore</td><td class="ok">Works</td><td class="ok">Works</td></tr>
+          <tr><td>Krypton</td><td class="ok">Works</td><td class="ok">Works</td></tr>
+          <tr><td>C2ME</td><td class="ok">Works</td><td class="ok">Works</td></tr>
+          <tr><td>Chunky</td><td class="ok">Works</td><td class="ok">Works</td></tr>
+          <tr><td>spark</td><td class="ok">Works</td><td class="ok">Works</td></tr>
+          <tr><td>Servux</td><td class="ok">Works</td><td class="ok">Works</td></tr>
+          <tr><td>ImmediatelyFast</td><td class="ok">Works</td><td class="na">Not tested yet</td></tr>
+          <tr><td>EntityCulling</td><td class="ok">Works</td><td class="na">Not tested yet</td></tr>
+          <tr><td>Continuity</td><td class="ok">Works</td><td class="na">Not tested yet</td></tr>
+          <tr><td>LambDynamicLights</td><td class="ok">Works</td><td class="na">Not tested yet</td></tr>
+          <tr><td>AppleSkin</td><td class="ok">Works</td><td class="na">Not tested yet</td></tr>
+          <tr><td>BetterF3</td><td class="ok">Works</td><td class="na">Not tested yet</td></tr>
+          <tr><td>Zoomify</td><td class="ok">Works</td><td class="na">Not tested yet</td></tr>
+          <tr><td>Cloth Config, YetAnotherConfigLib, Fabric Language Kotlin</td><td class="ok">Works</td><td class="na">Not tested yet</td></tr>
+          <tr><td>Mod Menu</td><td class="ok">Works, replaces Fiber's list</td><td class="na">Not tested yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="mods-more reveal">* Sodium 0.9.4-beta.2 (a beta) hung at startup in our 26.3 test, also with Fiber's screens turned off, so it is not caused by Fiber.</p>
+    <p class="mods-more reveal">A mod doesn't work with Fiber but works with Fabric? <a href="https://github.com/hubileja1/fiber/issues">Tell us on GitHub</a> with the crash report.</p>
+  </section>
+
   <section id="install" class="section">
     <header class="section-head reveal">
       <p class="eyebrow">Install</p>
@@ -231,6 +283,15 @@ Description: Exception in server tick loop</span></code></pre>
       <!-- versions:timeline --><span>1.21.4</span><span>1.21.11</span><span class="new">26.1</span><span class="new">26.2</span><span class="new">26.3</span><span class="exp new">26.4</span><!-- /versions:timeline -->
     </div>
     <p class="lead" id="versions-text">Mods load on every version from 1.21.4 on, including snapshots and pre-releases (newest release: 26.3, newest preview: 26.4-rc-1). Fiber's own screens run on 1.21.4 – 1.21.11 and 26.1 – 26.3; 26.4 is experimental. Fiber 0.20.1 is built on Fabric Loader 0.20.1, the newest Fabric Loader.</p>
+  </section>
+
+  <section id="changelog" class="section narrow">
+    <header class="section-head reveal">
+      <p class="eyebrow">Changelog</p>
+      <h2>What's new</h2>
+    </header>
+    <div class="changelog reveal"><!-- changelog --><article class="release"><h3>Fiber 0.20.1 · Updated build</h3><time datetime="2026-12-05">2026-12-05</time><ul><li><strong>Mod list on Minecraft 26.3 and 26.4:</strong> clicks, typing in the search field and the keys Escape, Enter, Backspace, arrows and Page Up/Down did nothing, because Minecraft 26.3 renumbered mouse buttons and keys and only delivers typed text when a screen asks for it. The search field now takes text as soon as the list opens.</li><li>No more startup warning for mods that recommend Mod Menu (such as LambDynamicLights and BetterF3): Fiber's built-in Mod Menu API covers them.</li></ul></article><article class="release"><h3>Fiber 0.20.1 · First release</h3><time datetime="2026-11-29">2026-11-29</time><ul><li><strong>Loading screen</strong> in Fiber's colours with "Loading mods X / Y".</li><li><strong>Mods</strong> button on the title screen and in the pause menu: search, descriptions, icons, links, the startup time of every mod, and config screens of mods that support Mod Menu.</li><li><strong>Crash reports</strong> start with the mod or Mixin that most likely caused the crash.</li><li><strong>Warnings</strong> before the game starts when installed mods conflict or miss recommended mods.</li><li><strong>Faster start</strong>: transformed classes are cached between launches (about 5 % on servers and 8 % on clients in our measurements).</li></ul></article><!-- /changelog --></div>
+    <p class="mods-more reveal">All releases: <a href="https://github.com/hubileja1/fiber/releases">GitHub releases</a></p>
   </section>
 
   <section id="faq" class="section narrow">
@@ -290,6 +351,6 @@ Description: Exception in server tick loop</span></code></pre>
   <button class="lb-nav lb-next" id="lb-next" aria-label="Next screenshot">›</button>
 </dialog>
 
-<script src="main.js" defer></script>
+<script src="main.js?v=2026-12-06" defer></script>
 </body>
 </html>

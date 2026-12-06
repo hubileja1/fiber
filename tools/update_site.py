@@ -4,13 +4,15 @@ Reads Mojang's version manifest, the newest Fabric Loader, the newest Fiber rele
 GitHub and the fiber-ui variants in game/settings.gradle, then rewrites:
   - the versions timeline and the text below it (site/index.html, between markers),
   - "1.21.4 - <newest>.x" in the hero, the number of checked Minecraft versions,
-  - softwareVersion in the JSON-LD block, and <lastmod> in site/sitemap.xml.
+  - softwareVersion in the JSON-LD block, <lastmod> in site/sitemap.xml,
+  - the changelog (from the 'Updated build (date)' / "What's new" sections of the release notes).
 Runs daily in .github/workflows/site-update.yml; prints what changed. Exit code 0 always
 unless a source cannot be read (then nothing is written).
 
 Usage: python -I tools/update_site.py [--dry-run]
 """
 import datetime
+import html as htmllib
 import json
 import os
 import re
@@ -26,6 +28,8 @@ FIRST = "1.21.4"
 MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 FABRIC = "https://meta.fabricmc.net/v2/versions/loader"
 RELEASES = "https://api.github.com/repos/hubileja1/fiber/releases/latest"
+ALL_RELEASES = "https://api.github.com/repos/hubileja1/fiber/releases?per_page=20"
+CHANGELOG_ENTRIES = 4
 
 
 def get_json(url):
@@ -161,6 +165,56 @@ def build(manifest, fabric_latest, fiber_version, vs):
             "range": f"Minecraft: Java Edition · {FIRST} – {major}.x", "version": fiber_version}
 
 
+# ---- changelog from the GitHub release notes
+def inline(md):
+    """**bold**, `code` and [text](url) of one Markdown line -> HTML (everything else escaped)."""
+    out = htmllib.escape(md, quote=False)
+    out = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", out)
+    out = re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
+    out = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2">\1</a>', out)
+    return out
+
+
+def sections(body):
+    """{heading: [bullet lines]} of a release body ('## Heading' + '- item')."""
+    result, cur = {}, None
+    for raw in body.replace("\r", "").split("\n"):
+        if raw.startswith("## "):
+            cur = raw[3:].strip()
+            result[cur] = []
+        elif cur and raw.startswith("- "):
+            result[cur].append(raw[2:].strip())
+    return result
+
+
+def changelog(releases):
+    """Newest first: an entry per 'Updated build (date)' / 'What's new' section, and the first
+    release's feature list (the headline of each 'What Fiber adds' bullet)."""
+    entries = []
+    for rel in releases:
+        if rel.get("draft"):
+            continue
+        version = rel["tag_name"].lstrip("v")
+        date = (rel.get("published_at") or "")[:10]
+        secs = sections(rel.get("body") or "")
+        for head, items in secs.items():
+            m = re.match(r"(Updated build|What's new|Changes)\s*(?:\((\d{4}-\d{2}-\d{2})\))?", head)
+            if m and items:
+                label = "Updated build" if m.group(1) == "Updated build" else "What's new"
+                entries.append((m.group(2) or date, version, label, items))
+        adds = secs.get("What Fiber adds")
+        if adds:
+            firsts = [re.split(r"(?<=\.)\s", a, maxsplit=1)[0] for a in adds]   # first sentence
+            entries.append((date, version, "First release", firsts))
+    entries.sort(key=lambda e: e[0], reverse=True)
+    cards = []
+    for date, version, label, items in entries[:CHANGELOG_ENTRIES]:
+        lis = "".join(f"<li>{inline(i)}</li>" for i in items)
+        cards.append(f'<article class="release"><h3>Fiber {htmllib.escape(version)} · {label}</h3>'
+                     f'<time datetime="{date}">{date}</time><ul>{lis}</ul></article>')
+    return "".join(cards)
+
+
 def replace(html, pattern, new, what):
     out, n = re.subn(pattern, new, html, count=1, flags=re.S)
     if n != 1:
@@ -174,6 +228,7 @@ def main():
     manifest = get_json(MANIFEST)
     fabric_latest = next(v["version"] for v in get_json(FABRIC) if v.get("stable"))
     fiber_version = get_json(RELEASES)["tag_name"].lstrip("v")
+    news = changelog(get_json(ALL_RELEASES))
     facts = build(manifest, fabric_latest, fiber_version, variants())
 
     html = old = INDEX.read_text(encoding="utf-8")
@@ -185,6 +240,9 @@ def main():
                    lambda m: m.group(1) + facts["range"] + m.group(2), "hero version range")
     html = replace(html, r'(<b id="checked-versions" data-count=")\d+(")',
                    lambda m: m.group(1) + str(facts["checked"]) + m.group(2), "checked-versions counter")
+    if news:
+        html = replace(html, r"(<!-- changelog -->).*?(<!-- /changelog -->)",
+                       lambda m: m.group(1) + news + m.group(2), "changelog markers")
     html = replace(html, r'("softwareVersion": ")[^"]*(")',
                    lambda m: m.group(1) + facts["version"] + m.group(2), "JSON-LD softwareVersion")
 

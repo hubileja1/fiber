@@ -36,6 +36,19 @@
     })
     .catch(function () { /* the buttons keep pointing at the latest release page */ });
 
+  /* ---------- video: YouTube loads only after a click ---------- */
+  var play = document.getElementById("video-play");
+  if (play) {
+    play.addEventListener("click", function () {
+      var frame = document.createElement("iframe");
+      frame.src = "https://www.youtube-nocookie.com/embed/" + play.getAttribute("data-youtube") + "?autoplay=1&rel=0";
+      frame.title = "Fiber trailer";
+      frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      frame.allowFullscreen = true;
+      play.replaceWith(frame);
+    });
+  }
+
   /* ---------- navigation ---------- */
   var nav = document.getElementById("nav");
   function onScroll() { nav.classList.toggle("scrolled", window.scrollY > 12); }
